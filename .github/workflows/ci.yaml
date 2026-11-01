@@ -30,3 +30,19 @@ jobs:
       # The tests run inside Claude Code, which needs 2.1.287 or later to load mods
       - run: npm install --global @anthropic-ai/claude-code@2.1.316
       - run: just check
+
+  version:
+    name: Version bump
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Users only get new code when the version changes, so any change to the mod, by pull request or push, must bump it
+      - name: Check the version and the changelog
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash .github/check-version.sh "$BASE_SHA"
