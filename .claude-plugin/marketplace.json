@@ -1,0 +1,14 @@
+{
+  "name": "tonywu71-mods",
+  "owner": {
+    "name": "Tony Wu"
+  },
+  "description": "Claude Code mods by Tony Wu",
+  "plugins": [
+    {
+      "name": "session-compass",
+      "source": "./session-compass",
+      "description": "Keeps the session objective in view: a band above the prompt, a side pane and a /compass card"
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Session Compass</title>
+<meta name="description" content="A Claude Code mod that keeps the session objective in view. It shows a band above the prompt, a side pane and a /compass card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="assets/compass.css">
+<link rel="stylesheet" href="assets/site.css">
+<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light' } catch {}</script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span>◎</span> Session Compass</a>
+  <a href="index.html" aria-current="page">Overview</a>
+  <a href="how-it-works.html">How it works</a>
+  <a class="gh" href="https://github.com/tonywu71/session-compass">GitHub<span class="gh-stars" hidden>★ <span id="gh-stars"></span></span></a>
+  <button class="theme-toggle" type="button" aria-label="Switch to light mode">☀</button>
+</div></header>
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <b>On this page</b>
+    <a href="#top">Introduction</a>
+    <a href="#install">Install</a>
+    <a href="#views">The three views</a>
+    <a href="#commands">Commands and keys</a>
+    <a href="#limits">Cost and limits</a>
+  </nav>
+
+  <article>
+    <section id="top">
+      <div class="hero">
+        <div class="hero-text">
+          <h1>Keep the objective in view</h1>
+          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod. After each turn, it asks Claude for a short summary of where the session stands. It shows the summary above the prompt, in a side pane, and in a <code>/compass</code> card.</p>
+        </div>
+        <svg class="dial" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+          <circle cx="120" cy="120" r="108" stroke="var(--dial-ring)" stroke-width="1.5"/><circle cx="120" cy="120" r="84" stroke="var(--dial-inner)"/>
+          <g stroke="var(--dial-tick)" stroke-width="2"><path d="M120 12v14M120 214v14M12 120h14M214 120h14"/></g>
+          <g fill="var(--dial-label)" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle"><text x="120" y="44">NOW</text><text x="120" y="206">DONE</text><text x="198" y="124">NEXT</text><text x="42" y="124">ASK</text></g>
+          <circle cx="120" cy="120" r="96" stroke="var(--dial-inner)" stroke-width="5" stroke-dasharray="1.2 23.93"/>
+          <g id="needle"><path d="M113 120 L120 46 L127 120 Z" fill="var(--accent)"/><path d="M113 120 L120 194 L127 120 Z" fill="var(--dial-tail)"/></g>
+          <circle cx="120" cy="120" r="5" fill="var(--ink)"/>
+        </svg>
+      </div>
+      <video class="demo" src="assets/demo.mp4" poster="assets/demo.gif" width="1200" height="680" muted loop playsinline controls aria-label="A Claude Code session that highlights one view at a time: the band above the prompt, the card that /compass prints, and the side pane that /compass pane opens.">
+        <img src="assets/demo.gif" alt="A Claude Code session that highlights one view at a time: the band above the prompt, the card that /compass prints, and the side pane that /compass pane opens." width="1200" height="680">
+      </video>
+    </section>
+
+    <section id="install">
+      <h2>Install</h2>
+      <p>Run this command at the Claude Code prompt. Answer <code>y</code> to add the marketplace, then pick a scope.</p>
+<pre data-lang="sh" data-label="Claude Code prompt">/plugin install session-compass --marketplace tonywu71/session-compass</pre>
+      <p>Or run these two commands in a shell:</p>
+<pre data-lang="sh" data-label="Shell">claude plugin marketplace add tonywu71/session-compass
+claude plugin install session-compass@tonywu71-mods</pre>
+      <p class="muted">Session Compass needs Claude Code 2.1.287 or later, because earlier versions can't load mods. The band appears after the first turn that ends with an answer.</p>
+    </section>
+
+    <section id="views">
+      <h2>The three views</h2>
+      <p>The views below use the same layout rules as the mod. Step through the session turn by turn, and click a fold in the pane to open it.</p>
+      <div class="controls">
+        <button class="btn" data-act="prev">← Previous turn</button>
+        <button class="btn" data-act="next">Next turn →</button>
+        <button class="btn ghost" data-act="reset">Reset</button>
+        <span class="pill" id="turn-label"></span>
+      </div>
+      <div class="stage">
+        <div class="split">
+          <div class="scroll"><div class="t-pane" id="pane"></div></div>
+          <div class="views-notes">
+            <h3>Side pane</h3>
+            <p><strong>Opens with <code>/compass pane</code>.</strong> NOW, NEXT and WAITING ON YOU come first. Finished steps, decisions and parked tasks each fold into one line.</p>
+            <h3>Band above the prompt</h3>
+            <p><strong>Always on, one row.</strong> It leads with the current step, so on a narrow terminal the title is cut first. While Claude works, the ◎ changes to ✻. After the objective is met, the band shows New request when you send a new prompt, until a turn ends with an answer.</p>
+            <h3>Card from /compass</h3>
+            <p><strong>Prints in the transcript without a model call.</strong> A card keeps the summary from the turn it was printed, so older cards show how the session moved.</p>
+          </div>
+        </div>
+        <div class="scroll"><div class="t-term" id="term"></div></div>
+      </div>
+    </section>
+
+    <section id="commands">
+      <h2>Commands and keys</h2>
+      <dl class="keys">
+        <dt><code>/compass</code></dt><dd>Prints the card from the last summary. It is instant, because it makes no model call.</dd>
+        <dt><code>/compass refresh</code></dt><dd>Writes a new summary, then prints the card. Use it when the summary looks wrong or out of date. It takes a few seconds. If a summary is already being written, it says so, and you can run <code>/compass</code> a few seconds later.</dd>
+        <dt><code>/compass pane</code></dt><dd>Opens the side pane and moves the keyboard focus into it.</dd>
+        <dt><code>p</code> <code>d</code> <code>k</code></dt><dd>In the pane, folds or unfolds finished steps, decisions or parked tasks.</dd>
+        <dt><code>a</code></dt><dd>In the pane, folds or unfolds everything.</dd>
+        <dt><code>ctrl+x tab</code> / <code>esc</code></dt><dd>Moves the focus into the pane, or back to the prompt.</dd>
+      </dl>
+    </section>
+
+    <section id="limits">
+      <h2>Cost and limits</h2>
+      <ul>
+        <li>Each finished turn adds one model call. It reads the session from the warm prompt cache and replies in about 200 tokens, so it costs little next to the turn itself.</li>
+        <li>Claude writes the summary, so it can misread the session. If the summary looks wrong, run <code>/compass refresh</code> to write a new one.</li>
+        <li>The views draw in the terminal and the Desktop app. In VS Code, only the pane draws. In <code>claude -p</code> and in cloud sessions, nothing is drawn.</li>
+      </ul>
+    </section>
+
+    <div class="next"><a href="how-it-works.html"><span>Next</span>How it works →</a></div>
+    <footer>Designed by Tony Wu (<a href="https://github.com/tonywu71">@tonywu71</a>).</footer>
+  </article>
+</div>
+
+<script src="assets/views.js"></script>
+<script src="assets/docs.js"></script>
+<script>
+const C = window.Compass;
+const STEPS = ['Find the S3 upload call sites', 'Wrap put_object in a retry', 'Add backoff with jitter', 'Test with a flaky S3 mock', 'Document the retry policy'];
+const LAST = ['Read the uploader module.', 'Found two call sites in uploader/s3.py.', 'Wrapped put_object in a retry loop.', 'Added exponential backoff with full jitter.', 'Flaky mock passes 50 runs in a row.', 'README explains the retry policy.'];
+const FIRST_TURN = 2;
+const DECISIONS = ['Use tenacity, already a dependency', 'Retry only on 5xx and timeouts'];
+const START = () => ({ step: 2, open: { done: false, decisions: false, parked: false } });
+let S = START();
+const $ = id => document.getElementById(id);
+
+// The question about retries is answered at step 4, so it moves to the decisions.
+function summary() {
+  return {
+    title: 'Uploader retries', turn: FIRST_TURN + S.step, lastTurn: LAST[S.step],
+    steps: STEPS.map((text, i) => ({ text, status: i < S.step ? 'done' : i === S.step ? 'doing' : 'todo' })),
+    decisions: S.step >= 4 ? [...DECISIONS, 'Cap retries at 5'] : DECISIONS,
+    questions: S.step < 4 ? ['Max retries: 3 or 5?'] : [],
+    parked: ['Log upload metrics'],
+  };
+}
+function render() {
+  const s = summary();
+  $('pane').style.setProperty('--cols', 38);
+  $('pane').innerHTML = C.pane(s, { cols: 38, open: S.open, act: 'fold-' });
+  $('term').style.setProperty('--cols', 100);
+  $('term').innerHTML = C.line(C.sp('t-echo', '❯ /compass')) + C.card(s, { cols: 100 }) + C.SP + C.band(s) + '<div class="t-prompt">❯</div>';
+  $('turn-label').textContent = S.step === STEPS.length ? `turn ${s.turn}, objective met` : `turn ${s.turn}, step ${S.step + 1} of ${STEPS.length}`;
+  const prev = document.querySelector('[data-act="prev"]'), next = document.querySelector('[data-act="next"]');
+  const focused = document.activeElement;
+  prev.disabled = S.step === 0;
+  next.disabled = S.step === STEPS.length;
+  // A button that turns disabled drops the keyboard focus, so hand it to the other one.
+  if (prev.disabled && focused === prev) next.focus();
+  if (next.disabled && focused === next) prev.focus();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'next') S.step = Math.min(S.step + 1, STEPS.length);
+  else if (a === 'prev') S.step = Math.max(S.step - 1, 0);
+  else if (a === 'reset') S = START();
+  else if (a === 'fold-all') { const open = !Object.values(S.open).every(Boolean); S.open = { done: open, decisions: open, parked: open }; }
+  else if (a.startsWith('fold-')) { const k = a.slice(5); S.open[k] = !S.open[k]; }
+  render();
+  // render() redraws the pane, so put the focus back on the fold button that was pressed.
+  if (a.startsWith('fold-')) document.querySelector(`[data-act="${a}"]`)?.focus();
+});
+render();
+
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('.demo').play().catch(() => {});
+
+// The needle swings in on load, sways a little, and leans toward the mouse.
+(function () {
+  const needle = document.getElementById('needle');
+  const dial = needle.ownerSVGElement;
+  const REST = 45, LEAN = 0.3, MAX_LEAN = 30;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { needle.setAttribute('transform', `rotate(${REST} 120 120)`); return; }
+  let angle = -80, velocity = 0, lean = 0;
+  addEventListener('pointermove', e => {
+    const box = dial.getBoundingClientRect();
+    const toMouse = Math.atan2(e.clientX - (box.left + box.width / 2), (box.top + box.height / 2) - e.clientY) * 180 / Math.PI;
+    const delta = ((toMouse - REST + 540) % 360) - 180;
+    lean = Math.max(-MAX_LEAN, Math.min(MAX_LEAN, delta * LEAN));
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { lean = 0; });
+  // A damped spring: the needle overshoots a little, then settles.
+  const tick = now => {
+    const t = now / 1000;
+    const target = REST + lean + 2.5 * Math.sin(t * 0.8) + 1.2 * Math.sin(t * 2.1);
+    velocity = (velocity + (target - angle) * 0.012) * 0.93;
+    angle += velocity;
+    needle.setAttribute('transform', `rotate(${angle.toFixed(2)} 120 120)`);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+__pycache__/
+.venv/
+# Written by Claude Code when it loads the mod
+session-compass/.claude-plugin/types/

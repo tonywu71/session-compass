@@ -1,0 +1,139 @@
+/* Shared styles for the docs and the demo: a terminal drawn in character cells, in the Claude Code dark theme. */
+:root {
+  --t-bg: #24262f;
+  --t-fg: #dcdfe4;
+  --t-dim: #8a8e9a;
+  --t-line: #3e414c;
+  --t-sel: #30333e;
+  --t-blue: #7aa2f7;
+  --t-amber: #e0af68;
+  --t-violet: #bb9af7;
+  --t-green: #9ece6a;
+  --t-orange: #e38c64;
+  --t-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+.t-term,
+.t-pane {
+  background: var(--t-bg);
+  color: var(--t-fg);
+  font: 13px / 1.5 var(--t-mono);
+}
+.t-term {
+  width: calc(var(--cols, 110) * 1ch + 2ch);
+  border-radius: 8px;
+  padding: 8px 1ch;
+}
+.t-pane {
+  width: calc(var(--cols, 34) * 1ch + 2ch + 1px);
+  border-left: 1px solid var(--t-line);
+  padding: 6px 1ch 10px;
+}
+.t-l {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1.5em;
+}
+.t-nowrap {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-sp {
+  height: 1.5em;
+}
+.t-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2ch;
+  min-width: 0;
+}
+.t-row > .t-grow {
+  flex: 1;
+  min-width: 0;
+}
+.t-hang {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+}
+.t-cols2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 3ch;
+}
+.t-d {
+  color: var(--t-dim);
+}
+.t-blue {
+  color: var(--t-blue);
+}
+.t-amber {
+  color: var(--t-amber);
+}
+.t-violet {
+  color: var(--t-violet);
+}
+.t-green {
+  color: var(--t-green);
+}
+.t-orange {
+  color: var(--t-orange);
+}
+.t-b {
+  font-weight: 700;
+}
+.t-it {
+  font-style: italic;
+}
+.t-echo {
+  background: var(--t-sel);
+}
+.t-prompt {
+  border-top: 1px solid var(--t-line);
+  margin-top: 6px;
+  padding-top: 2px;
+  color: var(--t-dim);
+}
+.t-frame {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--t-blue) 60%, var(--t-bg));
+  border-radius: 6px;
+  padding: 6px 1ch 2px;
+  margin-top: 0.8em;
+}
+.t-frame > .t-cap {
+  position: absolute;
+  top: -0.8em;
+  background: var(--t-bg);
+  padding: 0 1ch;
+}
+.t-btn {
+  all: unset;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.t-btn:hover {
+  background: color-mix(in srgb, var(--t-fg) 9%, transparent);
+}
+.t-btn:focus-visible {
+  outline: 1px solid var(--t-blue);
+}
+.t-flash {
+  animation: t-flash 900ms ease-out;
+}
+@keyframes t-flash {
+  from {
+    background: color-mix(in srgb, var(--t-blue) 22%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-flash {
+    animation: none;
+  }
+}
