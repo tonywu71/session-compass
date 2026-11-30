@@ -41,7 +41,7 @@ Rules:
 - questions: open questions still waiting on the user, max 3.
 - parked: side tasks raised but set aside, max 3.
 - lastTurn: what the last turn achieved, under 15 words.
-Keep wording stable when nothing changed.
+Copy each title, step, decision, question and parked item from the previous summary word for word while it still holds; change only its status. Add, split or remove steps only when the plan itself changed.
 Trust the conversation over the previous summary: drop steps, decisions and questions the conversation reversed or replaced. Keep earlier ones it no longer mentions.`
 
 let inflight: Promise<void> | null = null
