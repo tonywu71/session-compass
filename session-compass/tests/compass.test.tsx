@@ -1,3 +1,4 @@
+import type { On } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
@@ -105,6 +106,28 @@ test('a summary with no steps draws the bare title in the band', async ($, on) =
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await band.find({ type: 'Text', text: /Ship/ }))?.text).toBe('Ship')
   await band.unmount()
+})
+
+// The color of the ◎ glyph in the band and in the pane's NOW section.
+async function glyphColors($: Engine, on: On): Promise<unknown[]> {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
+  await $.command.run({ ...COMMAND, args: 'refresh' })
+  const colors = []
+  for (const view of [BAND, PANE]) {
+    const mounted = await $.ui.mount({ ...view, surface: 'terminal' })
+    colors.push((await mounted.find({ type: 'Text', text: /^◎$/ }))?.props.color)
+    await mounted.unmount()
+  }
+  return colors
+}
+
+test('the accent is the Claude Code orange by default', async ($, on) => {
+  expect(await glyphColors($, on)).toEqual(['claude', 'claude'])
+})
+
+test('the accent setting recolors the band and the pane', { options: { accent: 'planMode' } }, async ($, on) => {
+  expect(await glyphColors($, on)).toEqual(['planMode', 'planMode'])
 })
 
 test('with no step doing, NEXT is the todo after the first one, and LATER folds on its own', async ($, on) => {

@@ -5,7 +5,6 @@ import type { Sections, Step, StepStatus, Summary } from '../types'
 
 const PANE = 'session-compass'
 const STATUSES: readonly StepStatus[] = ['done', 'doing', 'todo']
-const ACCENT = 'claude'
 const DONE = 'success'
 const ASK = 'warning'
 const WORKING = 'claude'
@@ -182,13 +181,13 @@ function _hang(ui: Ui, glyph: RenderChildren, body: RenderChildren): RenderChild
   )
 }
 
-function _bar(ui: Ui, done: number, total: number, cells: number): RenderChildren {
+function _bar(ui: Ui, accent: string, done: number, total: number, cells: number): RenderChildren {
   const { Text } = ui
   const filled = total === 0 ? 0 : Math.round((cells * done) / total)
   const isComplete = total > 0 && done === total
   return (
     <Text>
-      <Text color={isComplete ? DONE : ACCENT}>{'━'.repeat(filled)}</Text>
+      <Text color={isComplete ? DONE : accent}>{'━'.repeat(filled)}</Text>
       <Text dimColor>
         {'─'.repeat(cells - filled)} {done}/{total}
       </Text>
@@ -211,6 +210,7 @@ function _header(ui: Ui, color: string, name: string, note = ''): RenderChildren
 
 function _nowBlock(
   ui: Ui,
+  accent: string,
   isComplete: boolean,
   current: string,
   lastTurn: string,
@@ -220,10 +220,10 @@ function _nowBlock(
   if (isAwaiting) {
     return (
       <Box flexDirection="column">
-        {_header(ui, ACCENT, 'NOW')}
+        {_header(ui, accent, 'NOW')}
         {_hang(
           ui,
-          <Text color={ACCENT} bold>
+          <Text color={accent} bold>
             ◎
           </Text>,
           <Text bold>New request</Text>,
@@ -249,10 +249,10 @@ function _nowBlock(
   if (current === '') return null
   return (
     <Box flexDirection="column">
-      {_header(ui, ACCENT, 'NOW')}
+      {_header(ui, accent, 'NOW')}
       {_hang(
         ui,
-        <Text color={ACCENT} bold>
+        <Text color={accent} bold>
           ◎
         </Text>,
         <Text bold>{current}</Text>,
@@ -325,7 +325,9 @@ async function _togglePane($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: 'Compass' })
 }
 
-export const register: Register = (on) => {
+export const register: Register = (on, options) => {
+  // A theme color name from the manifest's userConfig, so the accent follows the person's theme.
+  const accent = String(options.accent)
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'compass',
@@ -378,7 +380,7 @@ export const register: Register = (on) => {
     const glyph = e.props.isWorking ? (
       <Text color={WORKING}>✻</Text>
     ) : (
-      <Text color={ACCENT} bold>
+      <Text color={accent} bold>
         ◎
       </Text>
     )
@@ -405,7 +407,7 @@ export const register: Register = (on) => {
                 {glyph} <Text dimColor>Now: </Text>
                 <Text bold>{current}</Text>
                 <Text dimColor>{'  ·  '}</Text>
-                <Text color={ACCENT}>
+                <Text color={accent}>
                   {done}/{value.steps.length} done
                 </Text>
               </Text>
@@ -431,7 +433,7 @@ export const register: Register = (on) => {
           <Button
             key="pane"
             plain
-            hover={{ scope: 'compass-pane', color: ACCENT, bold: true }}
+            hover={{ scope: 'compass-pane', color: accent, bold: true }}
             autoFocus
             label="Compass ›"
             onPress={() => _togglePane($)}
@@ -491,12 +493,12 @@ export const register: Register = (on) => {
       <Box flexDirection="column">
         {_titleRule(ui, 'c o m p a s s', columns)}
         <Box marginTop={1} flexDirection="column">
-          {_header(ui, ACCENT, 'OBJECTIVE')}
+          {_header(ui, accent, 'OBJECTIVE')}
           <Text bold>{value.title}</Text>
-          {_bar(ui, done, value.steps.length, barCells)}
+          {_bar(ui, accent, done, value.steps.length, barCells)}
         </Box>
         <Box marginTop={1} flexDirection="column" rowGap={1}>
-          {_nowBlock(ui, isComplete, _current(value.steps), value.lastTurn, await _isAwaiting($, value.steps))}
+          {_nowBlock(ui, accent, isComplete, _current(value.steps), value.lastTurn, await _isAwaiting($, value.steps))}
           {!isComplete && _nextBlock(ui, _next(value.steps))}
           {_askBlock(ui, value.questions)}
         </Box>

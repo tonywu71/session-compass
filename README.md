@@ -51,6 +51,8 @@ The band updates by itself after each turn.
 | `a` | In the pane, folds or unfolds all of them. |
 | `ctrl+x` `tab`, `esc` | Moves the focus between the band and the pane, or back to the prompt. |
 
+To change the accent color, open `/config` and pick Session Compass's **Accent color**: `claude` (orange, the default), `suggestion` (blue) or `planMode` (teal). These are Claude Code theme colors, so they follow your light or dark theme.
+
 ## How it works
 
 <table>

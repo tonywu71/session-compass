@@ -7,5 +7,14 @@
   "repository": "https://github.com/tonywu71/session-compass",
   "license": "MIT",
   "keywords": ["objective", "progress", "summary", "pane", "mod"],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "accent": {
+      "type": "string",
+      "title": "Accent color",
+      "description": "Color of the band and pane accent: claude (orange), suggestion (blue) or planMode (teal).",
+      "options": ["claude", "suggestion", "planMode"],
+      "default": "claude"
+    }
+  }
 }
