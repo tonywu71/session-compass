@@ -73,6 +73,15 @@ test('parseSummary keeps valid JSON and drops garbage', () => {
   expect(parseSummary('{"objective": "Ship it"}')?.title).toBe('Ship it')
 })
 
+test('parseSummary keeps the newest items of a full list, which the prompt puts first', () => {
+  expect(parseSummary('{"objective": "Ship", "decisions": ["e", "d", "c", "b", "a"]}')?.decisions).toEqual([
+    'e',
+    'd',
+    'c',
+    'b',
+  ])
+})
+
 test('/compass with no argument opens the pane with the focus and writes no summary', async ($, on) => {
   const opened: { id: string; focus?: boolean }[] = []
   let forks = 0
