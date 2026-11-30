@@ -22,7 +22,7 @@
     const total = s.steps.length
     const filled = total === 0 ? 0 : Math.round((cells * doneCount(s)) / total)
     return (
-      sp(isComplete(s) ? 't-green' : 't-blue', '━'.repeat(filled)) +
+      sp(isComplete(s) ? 't-green' : 't-orange', '━'.repeat(filled)) +
       sp('t-d', `${'─'.repeat(cells - filled)} ${doneCount(s)}/${total}`)
     )
   }
@@ -33,15 +33,15 @@
   function nowBlock(s, awaiting = false) {
     if (awaiting)
       return (
-        header('t-blue', 'NOW') +
-        hang(sp('t-blue t-b', '◎'), sp('t-b', 'New request')) +
+        header('t-orange', 'NOW') +
+        hang(sp('t-orange t-b', '◎'), sp('t-b', 'New request')) +
         hang(sp('t-d', '↳'), sp('t-d t-it', 'The summary updates when a turn answers.'))
       )
     if (isComplete(s)) return header('t-green', 'DONE') + hang(sp('t-green', '✓'), 'Objective met')
     if (!current(s)) return ''
     return (
-      header('t-blue', 'NOW') +
-      hang(sp('t-blue t-b', '◎'), sp('t-b', esc(current(s)))) +
+      header('t-orange', 'NOW') +
+      hang(sp('t-orange t-b', '◎'), sp('t-b', esc(current(s)))) +
       (s.lastTurn ? hang(sp('t-d', '↳'), sp('t-d t-it', esc(s.lastTurn))) : '')
     )
   }
@@ -67,7 +67,7 @@
     const out = [
       titleRule('c o m p a s s', cols),
       SP,
-      header('t-blue', 'OBJECTIVE'),
+      header('t-orange', 'OBJECTIVE'),
       line(sp('t-b', esc(s.title))),
       line(bar(s, cells)),
       SP,
@@ -106,15 +106,15 @@
     const waiting = s.questions.length
       ? `${sp('t-amber t-b', '?')} ${sp('t-d', `${s.questions.length} waiting`)}  `
       : ''
-    const right = `${waiting}Pane ›`
-    const glyph = working ? sp('t-orange', '✻') : sp('t-blue t-b', '◎')
+    const right = `${waiting}Compass ›`
+    const glyph = working ? sp('t-orange', '✻') : sp('t-orange t-b', '◎')
     const title = sp('t-d', esc(s.title))
     let left = title
     if (awaiting)
       left = `${glyph} ${sp('t-b', 'New request')}  ${sp('t-d', '·  updates when a turn answers')}  ${title}`
     else if (isComplete(s)) left = `${sp('t-green t-b', '✓ Objective met')}  ${title}`
     else if (current(s))
-      left = `${glyph} ${sp('t-d', 'Now:')} ${sp('t-b', esc(current(s)))}  ${sp('t-d', '·')}  ${sp('t-blue', `${doneCount(s)}/${s.steps.length} done`)}  ${sp('t-d', '·')}  ${title}`
+      left = `${glyph} ${sp('t-d', 'Now:')} ${sp('t-b', esc(current(s)))}  ${sp('t-d', '·')}  ${sp('t-orange', `${doneCount(s)}/${s.steps.length} done`)}  ${sp('t-d', '·')}  ${title}`
     return `<div class="t-row"><span class="t-grow t-nowrap">${left}</span><span class="t-nowrap">${right}</span></div>`
   }
 
