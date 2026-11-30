@@ -1,16 +1,22 @@
-import type { EngineInterface, Register, RenderChildren } from 'claude-code'
+import type { EngineInterface, PluginOptions, Register, RenderChildren } from 'claude-code'
 import { atom, read, update } from 'claude-code'
 
 import type { Sections, Step, StepStatus, Summary } from '../types'
 
 const PANE = 'session-compass'
 const STATUSES: readonly StepStatus[] = ['done', 'doing', 'todo']
-const ACCENT = 'claude'
-const DONE = 'success'
-const ASK = 'warning'
-const WORKING = 'claude'
-const NEXT = 'merged'
 const PANE_BAR_CELLS = 28
+
+// Theme colors, so each palette follows the person's light or dark theme.
+type Colors = { accent: string; done: string; waiting: string; next: string; working: string }
+const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', next: 'merged', working: 'claude' }
+const PALETTES: Record<string, Colors> = {
+  ember: EMBER,
+  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', next: 'planMode', working: 'suggestion' },
+  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', next: 'suggestion', working: 'planMode' },
+  dusk: { accent: 'merged', done: 'success', waiting: 'warning', next: 'suggestion', working: 'merged' },
+  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', next: 'inactive', working: 'inactive' },
+}
 
 const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-3' })
 const sections = atom(
@@ -181,13 +187,24 @@ function _hang(ui: Ui, glyph: RenderChildren, body: RenderChildren): RenderChild
   )
 }
 
-function _bar(ui: Ui, done: number, total: number, cells: number): RenderChildren {
+// The chosen palette, with each non-empty `<role>Color` setting (a theme color or a raw color like #ff8800) on top.
+function _colors(options: PluginOptions): Colors {
+  const palette = PALETTES[String(options.palette)] ?? EMBER
+  const colors = { ...palette }
+  for (const role of Object.keys(colors) as (keyof Colors)[]) {
+    const custom = String(options[`${role}Color`] ?? '').trim()
+    if (custom !== '') colors[role] = custom
+  }
+  return colors
+}
+
+function _bar(ui: Ui, colors: Colors, done: number, total: number, cells: number): RenderChildren {
   const { Text } = ui
   const filled = total === 0 ? 0 : Math.round((cells * done) / total)
   const isComplete = total > 0 && done === total
   return (
     <Text>
-      <Text color={isComplete ? DONE : ACCENT}>{'━'.repeat(filled)}</Text>
+      <Text color={isComplete ? colors.done : colors.accent}>{'━'.repeat(filled)}</Text>
       <Text dimColor>
         {'─'.repeat(cells - filled)} {done}/{total}
       </Text>
@@ -210,6 +227,7 @@ function _header(ui: Ui, color: string, name: string, note = ''): RenderChildren
 
 function _nowBlock(
   ui: Ui,
+  colors: Colors,
   isComplete: boolean,
   current: string,
   lastTurn: string,
@@ -219,10 +237,10 @@ function _nowBlock(
   if (isAwaiting) {
     return (
       <Box flexDirection="column">
-        {_header(ui, ACCENT, 'NOW')}
+        {_header(ui, colors.accent, 'NOW')}
         {_hang(
           ui,
-          <Text color={ACCENT} bold>
+          <Text color={colors.accent} bold>
             ◎
           </Text>,
           <Text bold>New request</Text>,
@@ -240,18 +258,18 @@ function _nowBlock(
   if (isComplete) {
     return (
       <Box flexDirection="column">
-        {_header(ui, DONE, 'DONE')}
-        {_hang(ui, <Text color={DONE}>✓</Text>, <Text>Objective met</Text>)}
+        {_header(ui, colors.done, 'DONE')}
+        {_hang(ui, <Text color={colors.done}>✓</Text>, <Text>Objective met</Text>)}
       </Box>
     )
   }
   if (current === '') return null
   return (
     <Box flexDirection="column">
-      {_header(ui, ACCENT, 'NOW')}
+      {_header(ui, colors.accent, 'NOW')}
       {_hang(
         ui,
-        <Text color={ACCENT} bold>
+        <Text color={colors.accent} bold>
           ◎
         </Text>,
         <Text bold>{current}</Text>,
@@ -268,27 +286,27 @@ function _nowBlock(
   )
 }
 
-function _nextBlock(ui: Ui, next: string): RenderChildren {
+function _nextBlock(ui: Ui, colors: Colors, next: string): RenderChildren {
   const { Box, Text } = ui
   if (next === '') return null
   return (
     <Box flexDirection="column">
-      {_header(ui, NEXT, 'NEXT')}
-      {_hang(ui, <Text color={NEXT}>▸</Text>, <Text>{next}</Text>)}
+      {_header(ui, colors.next, 'NEXT')}
+      {_hang(ui, <Text color={colors.next}>▸</Text>, <Text>{next}</Text>)}
     </Box>
   )
 }
 
-function _askBlock(ui: Ui, asks: string[]): RenderChildren {
+function _askBlock(ui: Ui, colors: Colors, asks: string[]): RenderChildren {
   const { Box, Text } = ui
   if (asks.length === 0) return null
   return (
     <Box flexDirection="column">
-      {_header(ui, ASK, 'WAITING ON YOU', `${asks.length} open`)}
+      {_header(ui, colors.waiting, 'WAITING ON YOU', `${asks.length} open`)}
       {asks.map((ask) =>
         _hang(
           ui,
-          <Text color={ASK} bold>
+          <Text color={colors.waiting} bold>
             ?
           </Text>,
           <Text>{ask}</Text>,
@@ -324,7 +342,8 @@ async function _togglePane($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: 'Compass' })
 }
 
-export const register: Register = (on) => {
+export const register: Register = (on, options) => {
+  const colors = _colors(options)
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'compass',
@@ -375,9 +394,9 @@ export const register: Register = (on) => {
     const done = _doneCount(value.steps)
     const questionCount = value.questions.length
     const glyph = e.props.isWorking ? (
-      <Text color={WORKING}>✻</Text>
+      <Text color={colors.working}>✻</Text>
     ) : (
-      <Text color={ACCENT} bold>
+      <Text color={colors.accent} bold>
         ◎
       </Text>
     )
@@ -389,7 +408,7 @@ export const register: Register = (on) => {
         <Box flexShrink={1}>
           <Text wrap="truncate-end">
             {isMet && !isAwaiting && (
-              <Text color={DONE} bold>
+              <Text color={colors.done} bold>
                 ✓ Objective met
               </Text>
             )}
@@ -404,7 +423,7 @@ export const register: Register = (on) => {
                 {glyph} <Text dimColor>Now: </Text>
                 <Text bold>{current}</Text>
                 <Text dimColor>{'  ·  '}</Text>
-                <Text color={ACCENT}>
+                <Text color={colors.accent}>
                   {done}/{value.steps.length} done
                 </Text>
               </Text>
@@ -419,7 +438,7 @@ export const register: Register = (on) => {
           <Box flexShrink={0}>
             <Text>
               {'  '}
-              <Text color={ASK} bold>
+              <Text color={colors.waiting} bold>
                 ?
               </Text>
               <Text dimColor> {questionCount} waiting</Text>
@@ -430,7 +449,7 @@ export const register: Register = (on) => {
           <Button
             key="pane"
             plain
-            hover={{ scope: 'compass-pane', color: ACCENT, bold: true }}
+            hover={{ scope: 'compass-pane', color: colors.accent, bold: true }}
             autoFocus
             label="Compass ›"
             onPress={() => _togglePane($)}
@@ -490,22 +509,23 @@ export const register: Register = (on) => {
       <Box flexDirection="column">
         {_titleRule(ui, 'c o m p a s s', columns)}
         <Box marginTop={1} flexDirection="column">
-          {_header(ui, ACCENT, 'OBJECTIVE')}
+          {_header(ui, colors.accent, 'OBJECTIVE')}
           <Text bold>{value.title}</Text>
-          {_bar(ui, done, value.steps.length, barCells)}
+          {_bar(ui, colors, done, value.steps.length, barCells)}
         </Box>
         <Box marginTop={1} flexDirection="column" rowGap={1}>
-          {_nowBlock(ui, isComplete, _current(value.steps), value.lastTurn, await _isAwaiting($, value.steps))}
-          {!isComplete && _nextBlock(ui, _next(value.steps))}
-          {_askBlock(ui, value.questions)}
+          {_nowBlock(ui, colors, isComplete, _current(value.steps), value.lastTurn, await _isAwaiting($, value.steps))}
+          {!isComplete && _nextBlock(ui, colors, _next(value.steps))}
+          {_askBlock(ui, colors, value.questions)}
         </Box>
         {folds.length > 0 && (
           <Box marginTop={1} flexDirection="column">
-            {done > 0 && fold('done', 'p', DONE, 'DONE', `${done} ${done === 1 ? 'step' : 'steps'}`, '✓', doneSteps)}
+            {done > 0 &&
+              fold('done', 'p', colors.done, 'DONE', `${done} ${done === 1 ? 'step' : 'steps'}`, '✓', doneSteps)}
             {value.decisions.length > 0 &&
-              fold('decisions', 'd', NEXT, 'DECIDED', String(value.decisions.length), '◇', value.decisions)}
+              fold('decisions', 'd', colors.next, 'DECIDED', String(value.decisions.length), '◇', value.decisions)}
             {value.parked.length > 0 &&
-              fold('parked', 'l', NEXT, 'LATER', String(value.parked.length), '◇', value.parked)}
+              fold('parked', 'l', colors.next, 'LATER', String(value.parked.length), '◇', value.parked)}
           </Box>
         )}
         {folds.length > 1 && (

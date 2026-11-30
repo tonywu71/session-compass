@@ -4,6 +4,11 @@ All notable changes to Session Compass are listed here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- A **Color palette** setting in `/config` for the band and the pane: `ember` (orange, the default), `harbor` (blue), `lagoon` (teal), `dusk` (purple) or `quiet` (grey).
+- Five color settings, one per role (accent, done, waiting, next, working), that override the palette with a theme color or a raw color such as `#ff8800`.
+
 ### Changed
 
 - Refreshes copy the unchanged title, steps, decisions, questions and tasks for later word for word, so the band no longer rewords an item that did not change.
