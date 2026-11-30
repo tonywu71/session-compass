@@ -2,6 +2,13 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-11-30
+
+### Changed
+
+- The band and the pane use the Claude Code orange as their accent, from the `claude` theme color.
+- The band's button reads "Compass ›" instead of "Pane ›".
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

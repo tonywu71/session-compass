@@ -5,7 +5,7 @@ import type { Sections, Step, StepStatus, Summary } from '../types'
 
 const PANE = 'session-compass'
 const STATUSES: readonly StepStatus[] = ['done', 'doing', 'todo']
-const ACCENT = 'suggestion'
+const ACCENT = 'claude'
 const DONE = 'success'
 const ASK = 'warning'
 const WORKING = 'claude'
@@ -433,7 +433,7 @@ export const register: Register = (on) => {
             plain
             hover={{ scope: 'compass-pane', color: ACCENT, bold: true }}
             autoFocus
-            label="Pane ›"
+            label="Compass ›"
             onPress={() => _togglePane($)}
           />
         </Box>
