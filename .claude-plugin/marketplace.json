@@ -8,7 +8,7 @@
     {
       "name": "session-compass",
       "source": "./session-compass",
-      "description": "Keeps the session objective in view: a band above the prompt, a side pane and a /compass card"
+      "description": "Keeps the session objective in view: a band above the prompt and a side pane"
     }
   ]
 }
