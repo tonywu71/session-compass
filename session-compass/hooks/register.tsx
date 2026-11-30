@@ -451,7 +451,7 @@ export const register: Register = (on, options) => {
             plain
             hover={{ scope: 'compass-pane', color: colors.accent, bold: true }}
             autoFocus
-            label="Compass ›"
+            label="[Details]"
             onPress={() => _togglePane($)}
           />
         </Box>

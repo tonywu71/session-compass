@@ -27,8 +27,8 @@
     <a href="#top">Introduction</a>
     <a href="#install">Install</a>
     <a href="#views">Views</a>
-    <a href="#colors">Color palettes</a>
     <a href="#commands">Commands</a>
+    <a href="#colors">Color palettes</a>
     <a href="#limits">Limitations</a>
   </nav>
 
@@ -65,7 +65,7 @@
       <p>Or in a shell:</p>
 <pre data-lang="sh" data-label="Shell">claude plugin marketplace add tonywu71/session-compass
 claude plugin install session-compass@tonywu71-mods</pre>
-      <p class="muted">Needs Claude Code 2.1.287 or later. The band appears after the first answered turn.</p>
+      <p class="muted">Needs <a href="https://code.claude.com/docs/en/changelog">Claude Code</a> 2.1.287 or later. The band appears after the first answered turn.</p>
     </section>
 
     <section id="views">
@@ -82,7 +82,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
           <div class="views-notes">
             <div>
               <h3>Side pane</h3>
-              <p><strong>Opens with <code>/compass</code> or the band's Compass button.</strong> The current step, the next one and your open questions come first. Finished steps, decisions and tasks for later fold away.</p>
+              <p><strong>Opens with <code>/compass</code> or the band's <code>[Details]</code> button.</strong> The current step, the next one and your open questions come first. Finished steps, decisions and tasks for later fold away.</p>
             </div>
             <div>
               <h3>Band above the prompt</h3>
@@ -95,23 +95,23 @@ claude plugin install session-compass@tonywu71-mods</pre>
       </div>
     </section>
 
-    <section id="colors">
-      <h2>Color palettes</h2>
-      <p>Open <code>/config</code>, find Session Compass, and pick a <strong>Color palette</strong>: <code>ember</code> (orange, the default), <code>harbor</code> (blue), <code>lagoon</code> (teal), <code>dusk</code> (purple) or <code>quiet</code> (grey). To make your own, set any of the five color settings, such as <strong>Done color</strong>. Each one replaces one color of the palette. Changes apply right away.</p>
-      <p><a href="gallery.html">See every palette in the Gallery →</a></p>
-    </section>
-
     <section id="commands">
       <h2>Commands</h2>
       <dl class="keys">
         <dt><code>/compass</code></dt><dd>Opens the side pane. Instant: no model call.</dd>
         <dt><code>/compass refresh</code></dt><dd>Opens the pane and writes a new summary, which replaces the old one when it lands. Use it when the summary looks wrong.</dd>
-        <dt><code>ctrl+x tab</code> then <code>enter</code></dt><dd>Opens the pane from the prompt by pressing the band's Compass button.</dd>
+        <dt><code>ctrl+x tab</code> then <code>enter</code></dt><dd>Opens the pane from the prompt by pressing the band's <code>[Details]</code> button.</dd>
         <dt><code>p</code> <code>d</code> <code>l</code></dt><dd>In the pane, folds finished steps, decisions or tasks for later.</dd>
         <dt><code>a</code></dt><dd>In the pane, folds or unfolds all of them.</dd>
         <dt><code>ctrl+x tab</code> / <code>esc</code></dt><dd>Moves the focus between the band and the pane, or back to the prompt.</dd>
         <dt><code>/config</code></dt><dd>Sets the color palette and single colors. See <a href="#colors">Color palettes</a>.</dd>
       </dl>
+    </section>
+
+    <section id="colors">
+      <h2>Color palettes</h2>
+      <p>Open <code>/config</code>, find Session Compass, and pick a <strong>Color palette</strong>: <code>ember</code> (orange, the default), <code>harbor</code> (blue), <code>lagoon</code> (teal), <code>dusk</code> (purple) or <code>quiet</code> (grey). To make your own, set any of the five color settings, such as <strong>Done color</strong>. Each one replaces one color of the palette. Changes apply right away.</p>
+      <p><a href="gallery.html">See every palette in the Gallery →</a></p>
     </section>
 
     <section id="limits">
