@@ -106,7 +106,7 @@
     const waiting = s.questions.length
       ? `${sp('t-waiting t-b', '?')} ${sp('t-d', `${s.questions.length} waiting`)}  `
       : ''
-    const right = `${waiting}Compass ›`
+    const right = `${waiting}[Details]`
     const glyph = working ? sp('t-working', '✻') : sp('t-accent t-b', '◎')
     const title = sp('t-d', esc(s.title))
     let left = title

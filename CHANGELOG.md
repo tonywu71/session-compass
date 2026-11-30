@@ -11,6 +11,7 @@ All notable changes to Session Compass are listed here. The format follows [Keep
 
 ### Changed
 
+- The band's button reads `[Details]` instead of "Compass ›", in brackets like Claude Code's own buttons, so it reads as a button.
 - Refreshes copy the unchanged title, steps, decisions, questions and tasks for later word for word, so the band no longer rewords an item that did not change.
 - A summary can have 1 or 2 steps, so a one-off question no longer gets made-up steps.
 - The summary drops `doneWhen`, a field nothing showed.
