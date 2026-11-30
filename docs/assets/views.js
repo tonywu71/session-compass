@@ -1,4 +1,4 @@
-// Draws the three Session Compass views as HTML, the same way the mod draws them in the terminal.
+// Draws the two Session Compass views as HTML, the same way the mod draws them in the terminal.
 // Used by the docs pages, and by the session-compass-demo repository to record the GIF.
 ;(() => {
   const esc = (text) =>
@@ -18,7 +18,6 @@
     if (start === -1) return ''
     return s.steps.slice(start + 1).find((step) => step.status === 'todo')?.text || ''
   }
-  const stepNote = (s) => (s.steps.length === 0 || isComplete(s) ? '' : `step ${doneCount(s) + 1} of ${s.steps.length}`)
   function bar(s, cells) {
     const total = s.steps.length
     const filled = total === 0 ? 0 : Math.round((cells * doneCount(s)) / total)
@@ -27,27 +26,27 @@
       sp('t-d', `${'─'.repeat(cells - filled)} ${doneCount(s)}/${total}`)
     )
   }
-  const header = (cls, name, note) =>
+  const header = (cls, name, note = '') =>
     `<div class="t-row">${sp(`${cls} t-b`, name)}${note ? sp('t-d', esc(note)) : ''}</div>`
 
   // awaiting: a new prompt arrived after the objective was met, and no turn has answered it yet.
   function nowBlock(s, awaiting = false) {
     if (awaiting)
       return (
-        header('t-blue', 'NOW', '') +
+        header('t-blue', 'NOW') +
         hang(sp('t-blue t-b', '◎'), sp('t-b', 'New request')) +
         hang(sp('t-d', '↳'), sp('t-d t-it', 'The summary updates when a turn answers.'))
       )
-    if (isComplete(s)) return header('t-green', 'DONE', '') + hang(sp('t-green', '✓'), 'Objective met')
+    if (isComplete(s)) return header('t-green', 'DONE') + hang(sp('t-green', '✓'), 'Objective met')
     if (!current(s)) return ''
     return (
-      header('t-blue', 'NOW', stepNote(s)) +
+      header('t-blue', 'NOW') +
       hang(sp('t-blue t-b', '◎'), sp('t-b', esc(current(s)))) +
       (s.lastTurn ? hang(sp('t-d', '↳'), sp('t-d t-it', esc(s.lastTurn))) : '')
     )
   }
   const nextBlock = (s) =>
-    next(s) && !isComplete(s) ? header('t-violet', 'NEXT', '') + hang(sp('t-violet', '▸'), esc(next(s))) : ''
+    next(s) && !isComplete(s) ? header('t-violet', 'NEXT') + hang(sp('t-violet', '▸'), esc(next(s))) : ''
   const askBlock = (s) =>
     s.questions.length
       ? header('t-amber', 'WAITING ON YOU', `${s.questions.length} open`) +
@@ -68,7 +67,7 @@
     const out = [
       titleRule('c o m p a s s', cols),
       SP,
-      header('t-blue', 'OBJECTIVE', `turn ${s.turn}`),
+      header('t-blue', 'OBJECTIVE'),
       line(sp('t-b', esc(s.title))),
       line(bar(s, cells)),
       SP,
@@ -80,12 +79,12 @@
         'p',
         't-green',
         'DONE',
-        `${doneCount(s)} steps`,
+        `${doneCount(s)} ${doneCount(s) === 1 ? 'step' : 'steps'}`,
         '✓',
         s.steps.filter((step) => step.status === 'done').map((step) => step.text),
       ],
       ['decisions', 'd', 't-violet', 'DECIDED', String(s.decisions.length), '◇', s.decisions],
-      ['parked', 'k', 't-violet', 'PARKED', String(s.parked.length), '◇', s.parked],
+      ['parked', 'l', 't-violet', 'LATER', String(s.parked.length), '◇', s.parked],
     ].filter((fold) => fold[6].length > 0)
     if (folds.length) out.push(SP)
     for (const [key, hot, cls, name, note, glyph, items] of folds) {
@@ -104,7 +103,10 @@
   }
 
   function band(s, { working = false, awaiting = false } = {}) {
-    const right = s.questions.length ? `${sp('t-amber t-b', '?')} ${sp('t-d', `${s.questions.length} waiting`)}` : ''
+    const waiting = s.questions.length
+      ? `${sp('t-amber t-b', '?')} ${sp('t-d', `${s.questions.length} waiting`)}  `
+      : ''
+    const right = `${waiting}Pane ›`
     const glyph = working ? sp('t-orange', '✻') : sp('t-blue t-b', '◎')
     const title = sp('t-d', esc(s.title))
     let left = title
@@ -112,26 +114,9 @@
       left = `${glyph} ${sp('t-b', 'New request')}  ${sp('t-d', '·  updates when a turn answers')}  ${title}`
     else if (isComplete(s)) left = `${sp('t-green t-b', '✓ Objective met')}  ${title}`
     else if (current(s))
-      left = `${glyph} ${sp('t-b', esc(current(s)))}  ${sp('t-d', '·')}  ${sp('t-blue', `${doneCount(s)}/${s.steps.length}`)}  ${title}`
-    return `<div class="t-row"><span class="t-grow t-nowrap">${left}</span>${right ? `<span class="t-nowrap">${right}</span>` : ''}</div>`
+      left = `${glyph} ${sp('t-d', 'Now:')} ${sp('t-b', esc(current(s)))}  ${sp('t-d', '·')}  ${sp('t-blue', `${doneCount(s)}/${s.steps.length} done`)}  ${sp('t-d', '·')}  ${title}`
+    return `<div class="t-row"><span class="t-grow t-nowrap">${left}</span><span class="t-nowrap">${right}</span></div>`
   }
 
-  function card(s, { cols = 110 } = {}) {
-    const left = join([nowBlock(s), nextBlock(s)])
-    const right = askBlock(s)
-    const body = cols >= 100 ? `<div class="t-cols2"><div>${left}</div><div>${right}</div></div>` : join([left, right])
-    const counts = [
-      doneCount(s) ? `${sp('t-green', '✓')} ${sp('t-d', `${doneCount(s)} done`)}` : '',
-      s.decisions.length ? `${sp('t-violet', '◇')} ${sp('t-d', `${s.decisions.length} decided`)}` : '',
-    ]
-      .filter(Boolean)
-      .join('  ')
-    return (
-      `<div class="t-frame"><span class="t-cap t-blue t-b" style="left:2ch">◎ ${esc(s.title)}</span>` +
-      `<span class="t-cap t-d" style="right:2ch">turn ${s.turn}</span>${body}${SP}` +
-      `<div class="t-row">${line(bar(s, 16))}<span>${counts}</span></div></div>`
-    )
-  }
-
-  window.Compass = { pane, band, card, esc, sp, line, hang, SP }
+  window.Compass = { pane, band, esc, sp, line, hang, SP }
 })()

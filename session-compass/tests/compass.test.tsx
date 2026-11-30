@@ -1,6 +1,7 @@
+import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
-import { formatCard, parseCard, parseSummary } from '../hooks/register'
+import { parseSummary } from '../hooks/register'
 
 const reply = (title: string, current: string) => `Here you go:
 {"title": "${title}", "objective": "Move SFT dataloading from JSONL to Lance",
@@ -39,6 +40,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 6,
     bodyColumns: 80,
@@ -47,108 +49,162 @@ const BAND = {
   },
 } as const
 
+// Mounts the pane, reads the first Text matching the pattern, and unmounts.
+async function paneText($: Engine, pattern: RegExp): Promise<string> {
+  const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const text = (await pane.find({ type: 'Text', text: pattern }))?.text ?? ''
+  await pane.unmount()
+  return text
+}
+
 // Lets voided work (a refresh started by turn.complete) run before the test reads its result.
 async function settle(isDone: () => boolean): Promise<void> {
   for (let i = 0; i < 1000 && !isDone(); i++) await Promise.resolve()
 }
 
-// The engine stores the row's text under the plugin's name, as a live session shows it.
-const cardRow = (text: string) =>
-  ({
-    plugin: 'session-compass',
-    component: 'CommandOutput',
-    props: { command: 'compass', args: '', text: `session-compass: ${text}`, isErrored: false },
-    surface: 'terminal',
-  }) as const
+test('parseSummary flattens newlines in a field', () => {
+  const value = parseSummary('{"objective": "Ship", "lastTurn": "Fixed reader.\\nAdded test."}')
+  expect(value?.lastTurn).toBe('Fixed reader. Added test.')
+})
 
 test('parseSummary keeps valid JSON and drops garbage', () => {
-  expect(parseSummary(REPLY, 3)?.steps.length).toBe(3)
-  expect(parseSummary(REPLY, 3)?.turn).toBe(3)
-  expect(parseSummary('no json here', 1)).toBe(null)
-  expect(parseSummary('{"objective": ""}', 1)).toBe(null)
-  expect(parseSummary('{"objective": "Ship it"}', 1)?.title).toBe('Ship it')
+  expect(parseSummary(REPLY)?.steps.length).toBe(3)
+  expect(parseSummary('no json here')).toBe(null)
+  expect(parseSummary('{"objective": ""}')).toBe(null)
+  expect(parseSummary('{"objective": "Ship it"}')?.title).toBe('Ship it')
 })
 
-test('parseSummary flattens newlines so each card row stays one line', () => {
-  const value = parseSummary('{"objective": "Ship", "lastTurn": "Fixed reader.\\nAdded test."}', 1)
-  expect(value?.lastTurn).toBe('Fixed reader. Added test.')
-  expect(parseCard(formatCard(value))?.rows).toContainEqual(['Last turn', 'Fixed reader. Added test.'])
-})
-
-test('parseCard reads back every row formatCard printed', () => {
-  const card = parseCard(formatCard(parseSummary(REPLY, 4)))
-  expect(card?.header).toBe('◎ Compass · after turn 4')
-  expect(card?.rows.map(([label]) => label)).toEqual([
-    'Title',
-    'Objective',
-    'Progress',
-    'Last turn',
-    'Next',
-    'Open',
-    'Decided',
-  ])
-  expect(parseCard('No objective yet.')).toBe(null)
-  const stored = parseCard(`session-compass: ${formatCard(parseSummary(REPLY, 4))}`)
-  expect(stored?.header).toBe('◎ Compass · after turn 4')
-  expect(stored?.rows.length).toBe(7)
-})
-
-test('formatCard picks Next after the first todo when no step is doing, and skips status with no steps', () => {
-  const todoOnly = parseSummary(
-    '{"objective": "Ship", "steps": [{"text": "A", "status": "todo"}, {"text": "B", "status": "todo"}]}',
-    1,
-  )
-  expect(formatCard(todoOnly)).toContain('Next       B')
-  const noSteps = parseSummary('{"objective": "Ship"}', 1)
-  expect(formatCard(noSteps)).not.toContain('all steps done')
-})
-
-test('/compass refresh forks once, then card, band and pane show the summary', async ($, on) => {
+test('/compass with no argument opens the pane with the focus and writes no summary', async ($, on) => {
+  const opened: { id: string; focus?: boolean }[] = []
   let forks = 0
-  on('command.register', () => ({ value: { command: 'compass' } }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.open', (_, e) => {
+    opened.push({ id: e.id, focus: e.focus })
+    return { value: { isPlaced: true } }
+  })
   on('model.fork', () => {
     forks += 1
     return { value: { isAnswered: true, text: REPLY, usage: USAGE } } as const
   })
+  const answer = await $.command.run({ ...COMMAND, args: '' })
+  expect(opened).toEqual([{ id: 'session-compass', focus: true }])
+  expect(forks).toBe(0)
+  expect(answer.text).toContain('Compass pane opened')
+})
+
+test('/compass says why when the pane cannot open', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'no-surface' } }))
+  const answer = await $.command.run({ ...COMMAND, args: '' })
+  expect(answer.text).toContain('could not open here: no-surface')
+  expect(answer.text).not.toContain('Compass pane opened')
+})
+
+test('a summary with no steps draws the bare title in the band', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('model.fork', () => ({ value: { isAnswered: true, text: '{"objective": "Ship"}', usage: USAGE } }) as const)
+  await $.command.run({ ...COMMAND, args: 'refresh' })
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await band.find({ type: 'Text', text: /Ship/ }))?.text).toBe('Ship')
+  await band.unmount()
+})
+
+test('with no step doing, NEXT is the todo after the first one, and LATER folds on its own', async ($, on) => {
+  const todo = `{"objective": "Ship", "steps": [{"text": "A", "status": "todo"}, {"text": "B", "status": "todo"}],
+    "parked": ["Tidy the logs"]}`
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('model.fork', () => ({ value: { isAnswered: true, text: todo, usage: USAGE } }) as const)
+  await $.command.run({ ...COMMAND, args: 'refresh' })
+
+  const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await pane.find({ type: 'Text', text: /^B$/ }))?.text).toBe('B')
+  expect((await pane.find({ type: 'Text', text: /LATER/ }))?.text).toContain('LATER')
+  expect((await pane.find({ type: 'Text', text: /^Tidy the logs$/ }))?.text).toBe('Tidy the logs')
+  await pane.press({ key: 'parked' })
+  expect(await pane.find({ type: 'Text', text: /^Tidy the logs$/ })).toBe(undefined)
+  await pane.unmount()
+})
+
+test('the band button opens the pane without the focus, closes it, and raises it when hidden', async ($, on) => {
+  const opened: { focus?: boolean }[] = []
+  let closes = 0
+  let isHidden = false
+  on('command.register', () => ({ value: { command: 'compass' } }))
+  on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
+  on('ui.open', (_, e) => {
+    opened.push(e)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.close', () => {
+    closes += 1
+    return { value: undefined }
+  })
+  on('ui.panes', () => ({
+    value:
+      opened.length > closes
+        ? [{ id: 'session-compass', title: 'Compass', isShown: !isHidden, isFocused: false, isPlaced: true }]
+        : [],
+  }))
+  await $.command.run({ ...COMMAND, args: 'refresh' })
+  opened.length = 0
+
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await band.press({ key: 'pane' })
+  expect(opened.map((e) => e.focus)).toEqual([undefined])
+  await band.press({ key: 'pane' })
+  expect(closes).toBe(1)
+
+  // Open again, then another pane covers it: the press brings it to the front instead of closing it.
+  await band.press({ key: 'pane' })
+  isHidden = true
+  await band.press({ key: 'pane' })
+  expect(opened.map((e) => e.focus)).toEqual([undefined, undefined, true])
+  expect(closes).toBe(1)
+  await band.unmount()
+})
+
+test('/compass refresh forks once, opens the pane, and band and pane show the summary', async ($, on) => {
+  const opened: string[] = []
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+  let forks = 0
+  let openedBeforeFork = -1
+  on('command.register', () => ({ value: { command: 'compass' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('model.fork', () => {
+    forks += 1
+    openedBeforeFork = opened.length
+    return { value: { isAnswered: true, text: REPLY, usage: USAGE } } as const
+  })
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  const card = await $.command.run({ ...COMMAND, args: 'refresh' })
+  await $.command.run({ ...COMMAND, args: 'refresh' })
   expect(forks).toBe(1)
-  expect(card.text).toContain('Objective  Move SFT dataloading from JSONL to Lance')
-  expect(card.text).toContain('Progress   ●○○ 1/3 · Swap reader')
+  expect(opened).toEqual(['session-compass'])
+  expect(openedBeforeFork).toBe(1)
 
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const bandText = (await band.find({ type: 'Text', text: /Swap reader/ }))?.text ?? ''
   expect(bandText.indexOf('Swap reader')).toBeLessThan(bandText.indexOf('Lance migration'))
-  expect(bandText).toContain('1/3')
+  expect(bandText).toContain('Now: Swap reader  ·  1/3 done  ·  Lance migration')
   expect((await band.find({ type: 'Text', text: /waiting/ }))?.text).toBe('  ? 1 waiting')
   expect(await band.find({ type: 'Text', text: /next/ })).toBe(undefined)
   await band.unmount()
 
   const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await pane.find({ type: 'Text', text: /Keep JSONL/ }))?.text).toContain('Keep JSONL fallback?')
-  expect(await pane.find({ type: 'Text', text: /64k rows/ })).toBe(undefined)
+  expect((await pane.find({ type: 'Text', text: /64k rows/ }))?.text).toBe('64k rows per fragment')
   expect((await pane.find({ type: 'Text', text: /^NEXT$/ }))?.text).toBe('NEXT')
-  expect((await pane.find({ type: 'Text', text: /step 2 of 3/ }))?.text).toBe('step 2 of 3')
+  expect(await pane.find({ type: 'Text', text: /step 2 of 3/ })).toBe(undefined)
+  expect((await pane.find({ type: 'Text', text: /^1 step$/ }))?.text).toBe('1 step')
   const rule = (await pane.find({ type: 'Text', text: /c o m p a s s/ }))?.text ?? ''
   expect(rule.length).toBe(39)
   expect(rule).toContain('─ c o m p a s s ─')
-  expect(await pane.find({ type: 'Text', text: /^Write converter$/ })).toBe(undefined)
-  await pane.press({ key: 'all' })
-  expect((await pane.find({ type: 'Text', text: /64k rows/ }))?.text).toBe('64k rows per fragment')
   expect((await pane.find({ type: 'Text', text: /^Write converter$/ }))?.text).toBe('Write converter')
+  await pane.press({ key: 'all' })
+  expect(await pane.find({ type: 'Text', text: /64k rows/ })).toBe(undefined)
+  expect(await pane.find({ type: 'Text', text: /^Write converter$/ })).toBe(undefined)
   await pane.unmount()
-
-  const output = await $.ui.mount(cardRow(card.text ?? ''))
-  expect((await output.find({ type: 'Text', text: /Keep JSONL/ }))?.text).toBe('Keep JSONL fallback?')
-  expect((await output.find({ type: 'Text', text: /◎ Lance migration/ }))?.text).toBe(' ◎ Lance migration ')
-  expect((await output.find({ type: 'Text', text: /turn 0/ }))?.text).toBe(' turn 0 ')
-  expect((await output.find({ type: 'Text', text: /open$/ }))?.text).toBe('1 open')
-  expect((await output.find({ type: 'Text', text: /^NOW$/ }))?.text).toBe('NOW')
-  expect((await output.find({ type: 'Text', text: /decided/ }))?.text).toBe('✓ 1 done  ◇ 1 decided')
-  expect((await output.find({ type: 'Text', text: /━/ }))?.text).toContain('━━━━━')
-  await output.unmount()
 })
 
 test('a subagent turn neither counts nor forks; a main turn does both', async ($, on) => {
@@ -162,33 +218,14 @@ test('a subagent turn neither counts nor forks; a main turn does both', async ($
   await $.turn.complete({ ...TURN_END, agentId: 'sub-1' })
   expect(forks).toBe(0)
   await $.turn.complete(TURN_END)
-  let text = ''
-  for (let i = 0; i < 50 && !text.includes('after turn'); i++) {
-    text = (await $.command.run({ ...COMMAND, args: '' })).text ?? ''
-  }
+  await settle(() => forks === 1)
+  await settle(() => false)
   expect(forks).toBe(1)
-  expect(text).toContain('after turn 1')
-})
-
-test('an old /compass row keeps its own snapshot after a same-turn refresh', async ($, on) => {
-  let current = 'Swap reader'
-  on(
-    'model.fork',
-    () => ({ value: { isAnswered: true, text: reply('Lance migration', current), usage: USAGE } }) as const,
-  )
-
-  const first = await $.command.run({ ...COMMAND, args: 'refresh' })
-  current = 'Benchmark first'
-  await $.command.run({ ...COMMAND, args: 'refresh' })
-
-  const old = await $.ui.mount(cardRow(first.text ?? ''))
-  expect((await old.find({ type: 'Text', text: /^Swap reader$/ }))?.text).toBe('Swap reader')
-  expect((await old.find({ type: 'Text', text: /━/ }))?.text).toContain('━')
-  expect(await old.find({ type: 'Text', text: /Benchmark first/ })).toBe(undefined)
-  await old.unmount()
+  expect(await paneText($, /^Swap reader$/)).toBe('Swap reader')
 })
 
 test('a turn that ends during a fork queues one more run and the waiting caller gets it', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
   let forks = 0
   let release: () => void = () => undefined
   const gate = new Promise<void>((resolve) => {
@@ -205,12 +242,13 @@ test('a turn that ends during a fork queues one more run and the waiting caller 
   await settle(() => forks === 1)
   await $.turn.complete(TURN_END)
   release()
-  const card = await first
+  await first
   expect(forks).toBe(2)
-  expect(card.text).toContain('step 2')
+  expect(await paneText($, /^step 2$/)).toBe('step 2')
 })
 
 test('a met objective shows "New request" from a new turn until an answered turn is summarized', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
   const done = '{"title": "Docs", "objective": "Ship the docs", "steps": [{"text": "Write", "status": "done"}]}'
   let forks = 0
   on('command.register', () => ({ value: { command: 'compass' } }))
@@ -268,6 +306,7 @@ test("the fork's prompt carries the turn's answer, which the replayed request la
 })
 
 test('/clear drops the summary and counters, and a fork from before it writes nothing', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
   let release: () => void = () => undefined
   const gate = new Promise<void>((resolve) => {
     release = resolve
@@ -287,10 +326,15 @@ test('/clear drops the summary and counters, and a fork from before it writes no
   await $.session.end({ reason: 'clear', sessionId: 's', resume: { id: 's' } })
   release()
   await settle(() => false)
-  expect((await $.command.run({ ...COMMAND, args: '' })).text).toContain('No objective yet')
+  expect(await paneText($, /objective appears/)).toContain('The objective appears after the first turn ends.')
 })
 
 test('/compass refresh while a turn-started fork runs answers at once instead of waiting on it', async ($, on) => {
+  const opened: { id: string; focus?: boolean }[] = []
+  on('ui.open', (_, e) => {
+    opened.push({ id: e.id, focus: e.focus })
+    return { value: { isPlaced: true } }
+  })
   let release: () => void = () => undefined
   const gate = new Promise<void>((resolve) => {
     release = resolve
@@ -305,10 +349,11 @@ test('/compass refresh while a turn-started fork runs answers at once instead of
 
   await $.turn.complete(TURN_END)
   await settle(() => forks === 1)
-  const card = await $.command.run({ ...COMMAND, args: 'refresh' })
-  expect(card.text).toContain('already being written')
+  const answer = await $.command.run({ ...COMMAND, args: 'refresh' })
+  expect(answer.text).toContain('already being written')
+  expect(opened).toEqual([{ id: 'session-compass', focus: true }])
   release()
   await settle(() => false)
   expect(forks).toBe(1)
-  expect((await $.command.run({ ...COMMAND, args: '' })).text).toContain('after turn 1')
+  expect(await paneText($, /^Swap reader$/)).toBe('Swap reader')
 })
