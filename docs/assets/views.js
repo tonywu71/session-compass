@@ -22,7 +22,7 @@
     const total = s.steps.length
     const filled = total === 0 ? 0 : Math.round((cells * doneCount(s)) / total)
     return (
-      sp(isComplete(s) ? 't-green' : 't-orange', '━'.repeat(filled)) +
+      sp(isComplete(s) ? 't-done' : 't-accent', '━'.repeat(filled)) +
       sp('t-d', `${'─'.repeat(cells - filled)} ${doneCount(s)}/${total}`)
     )
   }
@@ -33,24 +33,24 @@
   function nowBlock(s, awaiting = false) {
     if (awaiting)
       return (
-        header('t-orange', 'NOW') +
-        hang(sp('t-orange t-b', '◎'), sp('t-b', 'New request')) +
+        header('t-accent', 'NOW') +
+        hang(sp('t-accent t-b', '◎'), sp('t-b', 'New request')) +
         hang(sp('t-d', '↳'), sp('t-d t-it', 'The summary updates when a turn answers.'))
       )
-    if (isComplete(s)) return header('t-green', 'DONE') + hang(sp('t-green', '✓'), 'Objective met')
+    if (isComplete(s)) return header('t-done', 'DONE') + hang(sp('t-done', '✓'), 'Objective met')
     if (!current(s)) return ''
     return (
-      header('t-orange', 'NOW') +
-      hang(sp('t-orange t-b', '◎'), sp('t-b', esc(current(s)))) +
+      header('t-accent', 'NOW') +
+      hang(sp('t-accent t-b', '◎'), sp('t-b', esc(current(s)))) +
       (s.lastTurn ? hang(sp('t-d', '↳'), sp('t-d t-it', esc(s.lastTurn))) : '')
     )
   }
   const nextBlock = (s) =>
-    next(s) && !isComplete(s) ? header('t-violet', 'NEXT') + hang(sp('t-violet', '▸'), esc(next(s))) : ''
+    next(s) && !isComplete(s) ? header('t-next', 'NEXT') + hang(sp('t-next', '▸'), esc(next(s))) : ''
   const askBlock = (s) =>
     s.questions.length
-      ? header('t-amber', 'WAITING ON YOU', `${s.questions.length} open`) +
-        s.questions.map((q) => hang(sp('t-amber t-b', '?'), esc(q))).join('')
+      ? header('t-waiting', 'WAITING ON YOU', `${s.questions.length} open`) +
+        s.questions.map((q) => hang(sp('t-waiting t-b', '?'), esc(q))).join('')
       : ''
   const join = (blocks) => blocks.filter(Boolean).join(SP)
 
@@ -67,7 +67,7 @@
     const out = [
       titleRule('c o m p a s s', cols),
       SP,
-      header('t-orange', 'OBJECTIVE'),
+      header('t-accent', 'OBJECTIVE'),
       line(sp('t-b', esc(s.title))),
       line(bar(s, cells)),
       SP,
@@ -77,14 +77,14 @@
       [
         'done',
         'p',
-        't-green',
+        't-done',
         'DONE',
         `${doneCount(s)} ${doneCount(s) === 1 ? 'step' : 'steps'}`,
         '✓',
         s.steps.filter((step) => step.status === 'done').map((step) => step.text),
       ],
-      ['decisions', 'd', 't-violet', 'DECIDED', String(s.decisions.length), '◇', s.decisions],
-      ['parked', 'l', 't-violet', 'LATER', String(s.parked.length), '◇', s.parked],
+      ['decisions', 'd', 't-next', 'DECIDED', String(s.decisions.length), '◇', s.decisions],
+      ['parked', 'l', 't-next', 'LATER', String(s.parked.length), '◇', s.parked],
     ].filter((fold) => fold[6].length > 0)
     if (folds.length) out.push(SP)
     for (const [key, hot, cls, name, note, glyph, items] of folds) {
@@ -104,17 +104,17 @@
 
   function band(s, { working = false, awaiting = false } = {}) {
     const waiting = s.questions.length
-      ? `${sp('t-amber t-b', '?')} ${sp('t-d', `${s.questions.length} waiting`)}  `
+      ? `${sp('t-waiting t-b', '?')} ${sp('t-d', `${s.questions.length} waiting`)}  `
       : ''
     const right = `${waiting}Compass ›`
-    const glyph = working ? sp('t-orange', '✻') : sp('t-orange t-b', '◎')
+    const glyph = working ? sp('t-working', '✻') : sp('t-accent t-b', '◎')
     const title = sp('t-d', esc(s.title))
     let left = title
     if (awaiting)
       left = `${glyph} ${sp('t-b', 'New request')}  ${sp('t-d', '·  updates when a turn answers')}  ${title}`
-    else if (isComplete(s)) left = `${sp('t-green t-b', '✓ Objective met')}  ${title}`
+    else if (isComplete(s)) left = `${sp('t-done t-b', '✓ Objective met')}  ${title}`
     else if (current(s))
-      left = `${glyph} ${sp('t-d', 'Now:')} ${sp('t-b', esc(current(s)))}  ${sp('t-d', '·')}  ${sp('t-orange', `${doneCount(s)}/${s.steps.length} done`)}  ${sp('t-d', '·')}  ${title}`
+      left = `${glyph} ${sp('t-d', 'Now:')} ${sp('t-b', esc(current(s)))}  ${sp('t-d', '·')}  ${sp('t-accent', `${doneCount(s)}/${s.steps.length} done`)}  ${sp('t-d', '·')}  ${title}`
     return `<div class="t-row"><span class="t-grow t-nowrap">${left}</span><span class="t-nowrap">${right}</span></div>`
   }
 

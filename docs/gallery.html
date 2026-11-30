@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gallery · Session Compass</title>
+<meta name="description" content="The Session Compass color palettes, drawn as the band and the pane, and how to make your own.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="assets/compass.css">
+<link rel="stylesheet" href="assets/site.css">
+<script>let theme = 'light'; try { theme = localStorage.getItem('theme') || theme } catch {} document.documentElement.dataset.theme = theme</script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span>◎</span> Session Compass</a>
+  <a href="index.html">Overview</a>
+  <a href="how-it-works.html">How it works</a>
+  <a href="gallery.html" aria-current="page">Gallery</a>
+  <a class="gh" href="https://github.com/tonywu71/session-compass">GitHub<span class="gh-stars" hidden>★ <span id="gh-stars"></span></span></a>
+  <button class="theme-toggle" type="button" aria-label="Switch to dark mode">☾</button>
+</div></header>
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <b>On this page</b>
+    <a href="#top">Introduction</a>
+    <a href="#palettes">Palettes</a>
+    <a href="#custom">Make your own</a>
+  </nav>
+
+  <article>
+    <section id="top">
+      <h1>Gallery</h1>
+      <p class="lead">Session Compass has five color palettes. To switch, open <code>/config</code>, find Session Compass, and set <strong>Color palette</strong>. The change applies right away.</p>
+      <p class="muted">Each palette uses Claude Code theme colors, so it follows your light or dark theme. These previews show the dark theme.</p>
+    </section>
+
+    <section id="palettes">
+      <h2>Palettes</h2>
+      <p>Pick a palette to see it on the band and the pane.</p>
+      <div class="swatch-picker" id="picker" role="group" aria-label="Palette"></div>
+      <div class="stage" id="preview">
+        <div class="split">
+          <div class="views-notes">
+            <div><h3><code id="preview-id"></code></h3><p id="preview-note"></p></div>
+            <ul class="roles" id="preview-roles"></ul>
+          </div>
+          <div class="scroll"><div class="t-pane" data-mock="pane"></div></div>
+        </div>
+        <div class="scroll"><div class="t-term" data-mock="band"></div></div>
+      </div>
+    </section>
+
+    <section id="custom">
+      <h2>Make your own</h2>
+      <p>Start from the palette closest to what you want, then change single colors. In <code>/config</code>, each of these settings replaces one role of the palette. Leave a setting empty to keep the palette's color.</p>
+      <table>
+        <thead><tr><th>Setting</th><th>Colors</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Accent color</strong></td><td>The objective, <code>NOW</code>, the progress bar until it fills, the band's <code>◎</code> and done count, and the button hover</td></tr>
+          <tr><td><strong>Done color</strong></td><td><code>DONE</code>, finished steps, a full progress bar and a met objective</td></tr>
+          <tr><td><strong>Waiting color</strong></td><td><code>WAITING ON YOU</code> and the <code>?</code> marks</td></tr>
+          <tr><td><strong>Next color</strong></td><td><code>NEXT</code>, <code>DECIDED</code> and <code>LATER</code></td></tr>
+          <tr><td><strong>Working color</strong></td><td>The <code>✻</code> while Claude works</td></tr>
+        </tbody>
+      </table>
+      <p>A value is either a Claude Code theme color, such as <code>claude</code>, <code>suggestion</code>, <code>planMode</code>, <code>success</code>, <code>warning</code> or <code>merged</code>, or a raw color such as <code>#ff8800</code>. Theme colors follow your light or dark theme. Raw colors stay the same in both.</p>
+    </section>
+
+    <div class="next prev"><a href="how-it-works.html"><span>Previous</span>← How it works</a></div>
+    <footer>Designed by Tony Wu (<a href="https://github.com/tonywu71">@tonywu71</a>).</footer>
+  </article>
+</div>
+
+<script src="assets/views.js"></script>
+<script>
+const C = window.Compass;
+// The same roles as the mod's PALETTES in session-compass/hooks/register.tsx, by Claude Code theme color.
+const PALETTES = [
+  { id: 'ember', name: 'Ember', note: 'The default. Claude Code orange, with green, amber and purple for the other roles.',
+    roles: { Accent: 'claude', Done: 'success', Waiting: 'warning', Next: 'merged', Working: 'claude' } },
+  { id: 'harbor', name: 'Harbor', note: 'A blue accent, with teal for what comes next.',
+    roles: { Accent: 'suggestion', Done: 'success', Waiting: 'warning', Next: 'planMode', Working: 'suggestion' } },
+  { id: 'lagoon', name: 'Lagoon', note: 'A teal accent. Orange marks what waits on you, and blue what comes next.',
+    roles: { Accent: 'planMode', Done: 'success', Waiting: 'claude', Next: 'suggestion', Working: 'planMode' } },
+  { id: 'dusk', name: 'Dusk', note: 'A purple accent, with blue for what comes next.',
+    roles: { Accent: 'merged', Done: 'success', Waiting: 'warning', Next: 'suggestion', Working: 'merged' } },
+  { id: 'quiet', name: 'Quiet', note: 'Plain text and grey. Only questions waiting on you get a color.',
+    roles: { Accent: 'text', Done: 'inactive', Waiting: 'warning', Next: 'inactive', Working: 'inactive' } },
+];
+const ROLE_VARS = { Accent: '--t-accent', Done: '--t-done', Waiting: '--t-waiting', Next: '--t-next', Working: '--t-working' };
+const SAMPLE = {
+  title: 'Uploader retries', lastTurn: 'Wrapped put_object in a retry loop.',
+  steps: [
+    { text: 'Find the S3 upload call sites', status: 'done' },
+    { text: 'Wrap put_object in a retry', status: 'done' },
+    { text: 'Add backoff with jitter', status: 'doing' },
+    { text: 'Test with a flaky S3 mock', status: 'todo' },
+  ],
+  decisions: ['Use tenacity, already a dependency'],
+  questions: ['Max retries: 3 or 5?'],
+  parked: ['Log upload metrics'],
+};
+const OPEN = { done: true, decisions: true, parked: true };
+
+const $ = (id) => document.getElementById(id);
+const swatches = (roles) => Object.keys(roles).map((role) => `<span class="sw" style="background: var(${ROLE_VARS[role]})"></span>`).join('');
+
+$('picker').innerHTML = PALETTES.map((p) =>
+  `<button type="button" data-palette="${p.id}" aria-pressed="false"><span class="dots">${swatches(p.roles)}</span>${p.name}</button>`).join('');
+
+// One preview, recolored in place; the hash keeps the pick, so a link can open on one palette.
+function show(id) {
+  const p = PALETTES.find((palette) => palette.id === id) || PALETTES[0];
+  $('preview').dataset.palette = p.id;
+  $('preview-id').textContent = p.id;
+  $('preview-note').textContent = p.note;
+  $('preview-roles').innerHTML = Object.entries(p.roles).map(([role, key]) =>
+    `<li><span class="sw" style="background: var(${ROLE_VARS[role]})"></span>${role}<code>${key}</code></li>`).join('');
+  for (const button of $('picker').children) button.setAttribute('aria-pressed', String(button.dataset.palette === p.id));
+}
+$('picker').addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  show(button.dataset.palette);
+  history.replaceState(null, '', `#${button.dataset.palette}`);
+});
+// The table of contents changes the hash too, so only a palette id switches the preview.
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (PALETTES.some((p) => p.id === id)) show(id); });
+show(location.hash.slice(1));
+
+for (const el of document.querySelectorAll('[data-mock="pane"]')) {
+  el.style.setProperty('--cols', 38);
+  el.innerHTML = C.pane(SAMPLE, { cols: 38, open: OPEN });
+}
+for (const el of document.querySelectorAll('[data-mock="band"]')) el.innerHTML = C.band(SAMPLE) + '<div class="t-prompt">❯</div>';
+</script>
+<script src="assets/docs.js"></script>
+</body>
+</html>
