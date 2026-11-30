@@ -2,6 +2,12 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-11-30
+
+### Added
+
+- An **Accent color** setting in `/config` for the band and the pane: `claude` (orange, the default), `suggestion` (blue) or `planMode` (teal).
+
 ## [0.2.1] - 2026-11-30
 
 ### Changed
