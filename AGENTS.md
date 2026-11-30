@@ -12,7 +12,8 @@ Session Compass = Claude Code mod. All logic in `session-compass/hooks/register.
 
 Users get new code only when plugin version changes. Version = plain string in `session-compass/.claude-plugin/plugin.json`, not compared as semver. No release channels.
 
-- Every PR that changes mod: bump `version` in `plugin.json`, add matching `## [x.y.z]` section to `CHANGELOG.md`. CI enforces via `.github/check-version.sh`. Only `session-compass/hooks/` and new runtime files count. `.claude-plugin/` metadata, `README.md`, `tests/`, `tsconfig.json`, `types/` need no bump.
+- Every PR that changes mod: either bump `version` in `plugin.json` with matching `## [x.y.z]` section in `CHANGELOG.md`, or log change under `## [Unreleased]`. CI enforces via `.github/check-version.sh`. Only `session-compass/hooks/` and new runtime files count. `.claude-plugin/` metadata, `README.md`, `tests/`, `tsconfig.json`, `types/` need no bump.
+- Stacked PRs: each logs under `## [Unreleased]`; last PR of stack = release, bumps `version` and renames Unreleased to `## [x.y.z] - <date>`. Merge whole stack together: until release lands, `main` serves new code under old version.
 - Set version only in `plugin.json`, never in marketplace entry.
 - Never put prerelease version on `main`: every user gets it. Beta goes on own branch, served by second marketplace with different name.
 - After merging release: tag with `claude plugin tag ./session-compass --push`. Creates `session-compass--v<version>`.
