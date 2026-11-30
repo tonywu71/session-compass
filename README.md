@@ -37,7 +37,7 @@ claude plugin marketplace add tonywu71/session-compass
 claude plugin install session-compass@tonywu71-mods
 ```
 
-Needs Claude Code 2.1.287 or later.
+Needs [Claude Code](https://code.claude.com/docs/en/changelog) 2.1.287 or later.
 
 ## Views
 
