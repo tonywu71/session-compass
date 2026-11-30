@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fails when the mod changed since BASE but its version did not, or the changelog has no section for the new version.
+# Fails when the mod changed since BASE with neither a version bump nor an Unreleased changelog section,
+# or when the version was bumped but the changelog has no section for it.
 set -euo pipefail
 
 base="$1"
@@ -24,8 +25,13 @@ fi
 
 old=$(git show "$base:$manifest" | jq -r .version)
 new=$(jq -r .version "$manifest")
+# Stacked PRs log their changes under Unreleased, and only the release PR bumps the version.
 if [ "$old" = "$new" ]; then
-  echo "::error file=$manifest::The mod changed but the version is still $new. Bump it and add a CHANGELOG.md section."
+  if grep -q '^## \[Unreleased\]' CHANGELOG.md; then
+    echo "The mod changed under version $new, with an Unreleased changelog section."
+    exit 0
+  fi
+  echo "::error file=$manifest::The mod changed but the version is still $new. Bump it, or log the change under ## [Unreleased] in CHANGELOG.md."
   exit 1
 fi
 if ! grep -q "^## \[$new\]" CHANGELOG.md; then
