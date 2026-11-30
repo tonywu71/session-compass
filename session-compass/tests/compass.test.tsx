@@ -1,3 +1,4 @@
+import type { On } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
@@ -114,6 +115,58 @@ test('a summary with no steps draws the bare title in the band', async ($, on) =
   expect((await band.find({ type: 'Text', text: /Ship/ }))?.text).toBe('Ship')
   await band.unmount()
 })
+
+// The color of the ◎ glyph in the band and in the pane's NOW section.
+async function glyphColors($: Engine, on: On): Promise<unknown[]> {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
+  await $.command.run({ ...COMMAND, args: 'refresh' })
+  const colors = []
+  for (const view of [BAND, PANE]) {
+    const mounted = await $.ui.mount({ ...view, surface: 'terminal' })
+    colors.push((await mounted.find({ type: 'Text', text: /^◎$/ }))?.props.color)
+    await mounted.unmount()
+  }
+  return colors
+}
+
+test('the accent is the Claude Code orange by default', async ($, on) => {
+  expect(await glyphColors($, on)).toEqual(['claude', 'claude'])
+})
+
+test('the palette setting recolors the band and the pane', { options: { palette: 'lagoon' } }, async ($, on) => {
+  expect(await glyphColors($, on)).toEqual(['planMode', 'planMode'])
+})
+
+const ROLE_OPTIONS = {
+  accentColor: '#000001',
+  doneColor: '#000002',
+  waitingColor: '#000003',
+  nextColor: '#000004',
+  workingColor: '#000005',
+}
+test('each color setting recolors its own role', { options: ROLE_OPTIONS }, async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
+  await $.command.run({ ...COMMAND, args: 'refresh' })
+  const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const colors = []
+  for (const glyph of [/^◎$/, /^✓$/, /^\?$/, /^▸$/])
+    colors.push((await pane.find({ type: 'Text', text: glyph }))?.props.color)
+  await pane.unmount()
+  const band = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true }, surface: 'terminal' })
+  colors.push((await band.find({ type: 'Text', text: /^✻$/ }))?.props.color)
+  await band.unmount()
+  expect(colors).toEqual(Object.values(ROLE_OPTIONS))
+})
+
+test(
+  'a color setting overrides its role in the palette',
+  { options: { palette: 'lagoon', accentColor: '#ff8800' } },
+  async ($, on) => {
+    expect(await glyphColors($, on)).toEqual(['#ff8800', '#ff8800'])
+  },
+)
 
 test('with no step doing, NEXT is the todo after the first one, and LATER folds on its own', async ($, on) => {
   const todo = `{"objective": "Ship", "steps": [{"text": "A", "status": "todo"}, {"text": "B", "status": "todo"}],

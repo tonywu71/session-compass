@@ -7,5 +7,44 @@
   "repository": "https://github.com/tonywu71/session-compass",
   "license": "MIT",
   "keywords": ["objective", "progress", "summary", "pane", "mod"],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "palette": {
+      "type": "string",
+      "title": "Color palette",
+      "description": "Colors for the band and the pane: ember (orange), harbor (blue), lagoon (teal), dusk (purple) or quiet (grey).",
+      "options": ["ember", "harbor", "lagoon", "dusk", "quiet"],
+      "default": "ember"
+    },
+    "accentColor": {
+      "type": "string",
+      "title": "Accent color",
+      "description": "Color for the objective, NOW, the progress bar until it fills, the band's ◎ and done count, and the button hover. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "default": ""
+    },
+    "doneColor": {
+      "type": "string",
+      "title": "Done color",
+      "description": "Color for DONE, finished steps, a full progress bar and a met objective. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "default": ""
+    },
+    "waitingColor": {
+      "type": "string",
+      "title": "Waiting color",
+      "description": "Color for WAITING ON YOU and the ? marks. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "default": ""
+    },
+    "nextColor": {
+      "type": "string",
+      "title": "Next color",
+      "description": "Color for NEXT, DECIDED and LATER. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "default": ""
+    },
+    "workingColor": {
+      "type": "string",
+      "title": "Working color",
+      "description": "Color for the ✻ mark while Claude works. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "default": ""
+    }
+  }
 }

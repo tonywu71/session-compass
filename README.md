@@ -11,6 +11,7 @@
 
 [[Docs]](https://tonywu71.github.io/session-compass/)
 [[How it works]](https://tonywu71.github.io/session-compass/how-it-works.html)
+[[Gallery]](https://tonywu71.github.io/session-compass/gallery.html)
 
 </div>
 
@@ -50,6 +51,10 @@ The band updates by itself after each turn.
 | `p` `d` `l` | In the pane, folds finished steps, decisions or tasks for later. |
 | `a` | In the pane, folds or unfolds all of them. |
 | `ctrl+x` `tab`, `esc` | Moves the focus between the band and the pane, or back to the prompt. |
+
+## Color palettes
+
+Open `/config` and pick Session Compass's **Color palette**, or set single colors to make your own. The [Gallery](https://tonywu71.github.io/session-compass/gallery.html) shows each palette and every setting.
 
 ## How it works
 
