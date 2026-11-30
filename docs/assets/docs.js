@@ -73,7 +73,7 @@
     addEventListener('scroll', markActive, { passive: true })
   }
 
-  // Dark is the default; the choice is kept per browser when storage is available.
+  // Light is the default (set by the inline script in each page's head); the choice is kept per browser when storage is available.
   const toggle = document.querySelector('.theme-toggle')
   const root = document.documentElement
   const showTheme = () => {

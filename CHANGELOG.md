@@ -2,6 +2,27 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- A Pane button on the band that opens or closes the side pane without taking the focus. A pane hidden behind another tab comes to the front.
+
+### Changed
+
+- `/compass` now opens the side pane and moves the focus into it. `/compass refresh` opens the pane and writes a new summary, which shows when it lands. If the pane cannot open, `/compass` says why.
+- The band reads `◎ Now: <current step> · 3/5 done · <session title>`.
+- The pane's folds start open. The parked fold is now LATER, toggled with `l`.
+- The pane no longer shows the turn number or a "step N of M" note.
+- The finished-steps fold says "1 step", not "1 steps".
+- The summary drops steps, decisions and questions the conversation reversed or replaced.
+- The empty pane suggests `/compass refresh`.
+- The icon and the docs accent use the Claude Code orange.
+
+### Removed
+
+- The `/compass` card in the transcript, and `/compass pane`.
+
 ## [0.1.0] - 2026-11-01
 
 First public release.
@@ -15,4 +36,5 @@ First public release.
 - One summary request per finished turn, run over the session's prompt cache, with at most one request running at a time.
 - A docs site with an overview and a page that explains how the mod works.
 
+[0.2.0]: https://github.com/tonywu71/session-compass/releases/tag/session-compass--v0.2.0
 [0.1.0]: https://github.com/tonywu71/session-compass/releases/tag/session-compass--v0.1.0

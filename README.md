@@ -14,74 +14,87 @@
 
 </div>
 
-<img src="docs/assets/demo.gif" alt="A Claude Code session that highlights one view at a time: the band above the prompt, the card that /compass prints, and the side pane that /compass pane opens, whose sections expand with a." width="100%">
+<img src="docs/assets/demo.gif" alt="A Claude Code session that highlights the band above the prompt and the side pane that /compass opens." width="100%">
 
-In a long session, it is easy to forget what you set out to do. After each turn, Session Compass asks Claude for a short summary of the session. It shows the summary in three places, which are a band above the prompt, a side pane, and a `/compass` card in the transcript.
+Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in two places:
 
-## Key features
-
-- **Band above the prompt** shows one row with the current step, the progress, and the number of questions waiting for you.
-- **Side pane** shows the objective, the current step, the next step and the open questions. It has folds for finished steps, decisions and parked tasks.
-- **`/compass` card** prints the current step, the next step and the open questions in the transcript, without a model call.
-- **Cards are snapshots.** A card keeps the summary from the turn it was printed, so older cards show how the session moved.
+- **The band above the prompt:** `◎ Now: <current step> · 3/5 done · <session title>`, the questions waiting for you, and a Pane button.
+- **The side pane:** the objective, the current and next steps, your open questions, and folds for finished steps, decisions and tasks for later.
 
 ## Install
 
-Run this command at the Claude Code prompt. Answer `y` to add the marketplace, then pick a scope.
+At the Claude Code prompt (answer `y` to add the marketplace):
 
 ```text
 /plugin install session-compass --marketplace tonywu71/session-compass
 ```
 
-Or run these two commands in a shell:
+Or in a shell:
 
 ```bash
 claude plugin marketplace add tonywu71/session-compass
 claude plugin install session-compass@tonywu71-mods
 ```
 
-Session Compass needs Claude Code 2.1.287 or later, because earlier versions can't load mods.
+Needs Claude Code 2.1.287 or later.
 
 ## Usage
 
-The band and the summary update by themselves after each turn. Use the commands below when you want more detail.
+The band updates by itself after each turn.
 
 | Command or key | What it does |
 | --- | --- |
-| `/compass` | Prints the card from the last summary, without a model call. |
-| `/compass refresh` | Writes a new summary now, then prints the card. Use it when the summary looks wrong or out of date. If a summary is already being written, it says so, and you can run `/compass` a few seconds later. |
-| `/compass pane` | Opens the side pane and moves the keyboard focus into it. |
-| `p`, `d`, `k` | In the pane, folds or unfolds finished steps, decisions and parked tasks. |
-| `a` | In the pane, expands or collapses all folds. |
-| `ctrl+x` then `tab`, `esc` | Moves the focus into the pane, and back to the prompt. |
+| `/compass` | Opens the side pane. Instant: no model call. |
+| `/compass refresh` | Opens the pane and writes a new summary, which replaces the old one when it lands. Use it when the summary looks wrong. |
+| `ctrl+x` `tab`, then `enter` | Opens the pane from the prompt by pressing the band's Pane button. |
+| `p` `d` `l` | In the pane, folds finished steps, decisions or tasks for later. |
+| `a` | In the pane, folds or unfolds all of them. |
+| `ctrl+x` `tab`, `esc` | Moves the focus between the band and the pane, or back to the prompt. |
 
 ## How it works
 
-When a turn ends, the mod asks one question over the session's own transcript with `$.model.fork`. Claude replies with a short JSON summary. The mod checks the reply and stores it in the session state, and then Claude Code redraws the band and the pane. Only one summary request runs at a time. If a turn ends while a request is running, the mod queues one more request. The [how it works](https://tonywu71.github.io/session-compass/how-it-works.html) page explains each step with animations.
+<table>
+<tr>
+<td width="40%" valign="top">
 
-## Cost and limits
+When a turn ends, the mod forks the session with `$.model.fork` and asks Claude for a JSON summary.
 
-- Each finished turn adds one model call. It reads the session from the warm prompt cache and replies in about 200 tokens, so it costs little next to the turn itself.
-- Claude writes the summary, so it can misread the session. If the summary looks wrong, run `/compass refresh` to write a new one.
-- `/clear` and `/resume` empty the views, and the next answered turn fills them again.
-- The views draw in the terminal and the Desktop app. In VS Code, only the pane draws. In `claude -p` and in cloud sessions, the mod runs but draws nothing.
+It stores a valid reply in the session state, and Claude Code redraws the band and the pane. A bad reply is dropped and the old summary stays.
+
+One request runs at a time; a turn that ends meanwhile queues one more.
+
+[How it works](https://tonywu71.github.io/session-compass/how-it-works.html) explains each step.
+
+</td>
+<td width="60%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/update-cycle-dark.webp">
+  <img src="docs/assets/update-cycle-light.webp" alt="Sequence diagram: Claude Code sends turn.complete to the mod, which forks Claude with the summary prompt, gets a JSON reply, and stores a valid summary in the session state, which redraws the views; an invalid reply is dropped.">
+</picture>
+</td>
+</tr>
+</table>
+
+## Limitations
+
+- One extra model call per turn, read from the warm prompt cache, with a reply of about 200 tokens.
+- Claude can misread the session. Run `/compass refresh` if the summary looks wrong.
+- `/clear` and `/resume` empty the views. After a rewind, they catch up at the next answered turn.
+- Draws in the terminal and the Desktop app. VS Code shows only the pane. `claude -p` and cloud sessions show nothing.
 
 ## Develop
 
-The mod lives in `session-compass/`, and all of its logic is in `session-compass/hooks/register.tsx`. The first time Claude Code loads the mod, it writes the API types into `session-compass/.claude-plugin/types/`.
+All the logic is in `session-compass/hooks/register.tsx`. The tasks need [just](https://just.systems) and Node.js. Run them from the repository root:
 
 ```bash
-claude --plugin-dir ./session-compass   # run a session with the mod loaded from disk
-just check                              # validate the manifests, lint, check the format and run the tests, as the CI does
-just format                             # format the code and fix the lint issues that can be
-just typecheck                          # type-check, once the types exist
+claude --plugin-dir ./session-compass   # run a session with the local mod
+just check                              # what CI runs: manifests, lint, format, tests
+just format                             # fix the format and lint issues
 ```
 
-The tasks need [just](https://just.systems) and Node.js. Biome formats and lints the TypeScript, JavaScript and CSS.
+If the mod is also installed from the marketplace, the session runs that copy instead. Disable it while you test with `claude plugin disable session-compass@tonywu71-mods`.
 
-The docs site is plain HTML in `docs/`. To publish it, turn on GitHub Pages for the `main` branch and the `/docs` folder.
-
-The demo GIF and MP4 in `docs/assets/` are recorded from a separate, private `session-compass-demo` repository. It draws every frame with `docs/assets/views.js`, the same renderer as the docs.
+The docs site is plain HTML in `docs/`. The demo GIF and MP4 are recorded with [session-compass-demo](https://github.com/tonywu71/session-compass-demo).
 
 ## License
 

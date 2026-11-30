@@ -11,17 +11,13 @@ const ASK = 'warning'
 const WORKING = 'claude'
 const NEXT = 'merged'
 const PANE_BAR_CELLS = 28
-const CARD_BAR_CELLS = 16
-const LABEL_COLUMNS = 11
-const TWO_COLUMN_MIN = 100
 
-const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-2' })
+const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-3' })
 const sections = atom(
   { plugin: 'session-compass', key: 'sections' } as const,
-  { done: false, decisions: false, parked: false },
-  { shape: 'sections-3' },
+  { done: true, decisions: true, parked: true },
+  { shape: 'sections-4' },
 )
-const turn = atom({ plugin: 'session-compass', key: 'turn' } as const, 0)
 // Main-loop turns started from a prompt, how many of them had ended with an answer when the
 // last answered turn ended, and how many the stored summary covers. Counting at turn.start, not
 // at Enter, keeps a prompt queued behind a running turn out of that turn's summary.
@@ -45,14 +41,15 @@ Rules:
 - questions: open questions still waiting on the user, max 3.
 - parked: side tasks raised but set aside, max 3.
 - lastTurn: what the last turn achieved, under 15 words.
-Keep wording stable when nothing changed.`
+Keep wording stable when nothing changed.
+Trust the conversation over the previous summary: drop steps, decisions and questions the conversation reversed or replaced. Keep earlier ones it no longer mentions.`
 
 let inflight: Promise<void> | null = null
 let isPending = false
 // Bumped when the conversation changes, so a fork started before a /clear does not write its old summary after it.
 let generation = 0
 
-// The card round-trips through one line per field, so a newline inside a field would split it.
+// The band draws each field on one row, so a newline inside a field would break it.
 function _text(value: unknown): string {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 }
@@ -95,22 +92,10 @@ function _next(steps: Step[]): string {
   return steps.slice(start + 1).find((step) => step.status === 'todo')?.text ?? ''
 }
 
-function _status(steps: Step[]): string {
-  if (_isComplete(steps)) return 'all steps done'
-  return _current(steps)
-}
-
-function _progressText(steps: Step[]): string {
-  if (steps.length === 0) return ''
-  const done = _doneCount(steps)
-  return `${'●'.repeat(done)}${'○'.repeat(steps.length - done)} ${done}/${steps.length}`
-}
-
 async function _forkOnce($: EngineInterface): Promise<void> {
   // Capture before any await, so a /clear during the reads below still discards this fork.
   const started = generation
   const previous = await read($, summary)
-  const turnNumber = await read($, turn)
   const seenPrompts = await read($, answeredPrompts)
   const answer = await read($, lastAnswer)
   let prompt = SUMMARY_PROMPT
@@ -118,7 +103,7 @@ async function _forkOnce($: EngineInterface): Promise<void> {
   if (previous !== null) prompt += `\n\nPrevious summary:\n${JSON.stringify(previous)}`
   const reply = await $.model.fork({ prompt })
   if (!reply.isAnswered || started !== generation) return
-  const next = parseSummary(reply.text, turnNumber)
+  const next = parseSummary(reply.text)
   if (next === null) return
   await update($, summary, () => next)
   await update($, coveredPrompts, () => seenPrompts)
@@ -150,7 +135,6 @@ async function _reset($: EngineInterface): Promise<void> {
   generation += 1
   isPending = false
   await update($, summary, () => null)
-  await update($, turn, () => 0)
   await update($, prompts, () => 0)
   await update($, answeredPrompts, () => 0)
   await update($, coveredPrompts, () => 0)
@@ -158,7 +142,7 @@ async function _reset($: EngineInterface): Promise<void> {
 }
 
 // The fork's reply is model output: take the outermost {...} and drop it if it is not valid JSON.
-export function parseSummary(text: string, turnNumber: number): Summary | null {
+export function parseSummary(text: string): Summary | null {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
   if (start === -1 || end <= start) return null
@@ -179,73 +163,10 @@ export function parseSummary(text: string, turnNumber: number): Summary | null {
     questions: _strings(raw.questions, 3),
     parked: _strings(raw.parked, 3),
     lastTurn: _text(raw.lastTurn),
-    turn: turnNumber,
   }
-}
-
-// Plain text the model also reads; the CommandOutput hook draws the framed card on screen.
-export function formatCard(value: Summary | null): string {
-  if (value === null) return 'No objective yet. It appears after the first turn ends, or run /compass refresh.'
-  const rows: [string, string][] = [
-    ['Title', value.title],
-    ['Objective', value.objective],
-    ['Progress', [_progressText(value.steps), _status(value.steps)].filter((text) => text !== '').join(' · ')],
-    ['Last turn', value.lastTurn],
-    ['Next', _next(value.steps)],
-    ...value.questions.map((question): [string, string] => ['Open', question]),
-    ['Decided', value.decisions.join(' · ')],
-  ]
-  const lines = rows
-    .filter(([, text]) => text !== '')
-    .map(([label, text]) => `${label.padEnd(LABEL_COLUMNS - 1)} ${text}`)
-  return [`◎ Compass · after turn ${value.turn}`, ...lines].join('\n')
-}
-
-// Reads a card back from the text formatCard printed, so each row redraws from its own snapshot.
-export function parseCard(text: string): { header: string; rows: [string, string][] } | null {
-  const [first, ...lines] = text.split('\n')
-  // The engine stores a plugin command's text under its name: "session-compass: ◎ Compass · ...".
-  const at = first?.indexOf('◎ Compass · after turn ') ?? -1
-  if (first === undefined || at === -1) return null
-  const header = first.slice(at)
-  const rows = lines.map((line): [string, string] => [
-    line.slice(0, LABEL_COLUMNS - 1).trim(),
-    line.slice(LABEL_COLUMNS),
-  ])
-  return { header, rows }
 }
 
 type Ui = ReturnType<EngineInterface['ui']['resolve']>
-type CardView = {
-  turn: string
-  title: string
-  done: number
-  total: number
-  current: string
-  lastTurn: string
-  next: string
-  asks: string[]
-  decisions: string[]
-}
-
-// The card's fields, read back from the rows formatCard printed. Rows printed before the Title row existed fall back to the objective.
-export function cardView(card: { header: string; rows: [string, string][] }): CardView {
-  const get = (label: string) => card.rows.find(([name]) => name === label)?.[1] ?? ''
-  const progress = /^[●○]+ (\d+)\/(\d+)(?: · (.*))?$/.exec(get('Progress'))
-  const decided = get('Decided')
-  return {
-    turn: /after turn (\d+)/.exec(card.header)?.[1] ?? '',
-    title: get('Title') || get('Objective'),
-    done: Number(progress?.[1] ?? 0),
-    total: Number(progress?.[2] ?? 0),
-    current: progress?.[3] ?? '',
-    lastTurn: get('Last turn'),
-    next: get('Next'),
-    asks: card.rows.filter(([name]) => name === 'Open').map(([, text]) => text),
-    decisions: decided === '' ? [] : decided.split(' · '),
-  }
-}
-
 // A glyph column beside a growing text column, so wrapped lines keep their indent.
 function _hang(ui: Ui, glyph: RenderChildren, body: RenderChildren): RenderChildren {
   const { Box } = ui
@@ -276,7 +197,7 @@ function _bar(ui: Ui, done: number, total: number, cells: number): RenderChildre
 }
 
 // A colored caps header with a dim note on the right: the color marks the section, the body stays plain.
-function _header(ui: Ui, color: string, name: string, note: string): RenderChildren {
+function _header(ui: Ui, color: string, name: string, note = ''): RenderChildren {
   const { Box, Text } = ui
   return (
     <Box justifyContent="space-between">
@@ -293,14 +214,13 @@ function _nowBlock(
   isComplete: boolean,
   current: string,
   lastTurn: string,
-  stepNote: string,
-  isAwaiting = false,
+  isAwaiting: boolean,
 ): RenderChildren {
   const { Box, Text } = ui
   if (isAwaiting) {
     return (
       <Box flexDirection="column">
-        {_header(ui, ACCENT, 'NOW', '')}
+        {_header(ui, ACCENT, 'NOW')}
         {_hang(
           ui,
           <Text color={ACCENT} bold>
@@ -321,7 +241,7 @@ function _nowBlock(
   if (isComplete) {
     return (
       <Box flexDirection="column">
-        {_header(ui, DONE, 'DONE', '')}
+        {_header(ui, DONE, 'DONE')}
         {_hang(ui, <Text color={DONE}>✓</Text>, <Text>Objective met</Text>)}
       </Box>
     )
@@ -329,7 +249,7 @@ function _nowBlock(
   if (current === '') return null
   return (
     <Box flexDirection="column">
-      {_header(ui, ACCENT, 'NOW', stepNote)}
+      {_header(ui, ACCENT, 'NOW')}
       {_hang(
         ui,
         <Text color={ACCENT} bold>
@@ -354,7 +274,7 @@ function _nextBlock(ui: Ui, next: string): RenderChildren {
   if (next === '') return null
   return (
     <Box flexDirection="column">
-      {_header(ui, NEXT, 'NEXT', '')}
+      {_header(ui, NEXT, 'NEXT')}
       {_hang(ui, <Text color={NEXT}>▸</Text>, <Text>{next}</Text>)}
     </Box>
   )
@@ -379,12 +299,6 @@ function _askBlock(ui: Ui, asks: string[]): RenderChildren {
   )
 }
 
-// The card can only count steps in its own text, so every view numbers the step the same way.
-function _stepNote(steps: Step[]): string {
-  if (steps.length === 0 || _isComplete(steps)) return ''
-  return `step ${_doneCount(steps) + 1} of ${steps.length}`
-}
-
 // A met objective followed by a prompt no summary has covered yet is old news.
 async function _isAwaiting($: EngineInterface, steps: Step[]): Promise<boolean> {
   if (!_isComplete(steps)) return false
@@ -399,11 +313,23 @@ function _titleRule(ui: Ui, title: string, columns: number): RenderChildren {
   return <Text dimColor>{`${'─'.repeat(left)} ${title} ${'─'.repeat(side - left)}`}</Text>
 }
 
+// Toggled from the band by a click or ctrl+x tab then Enter. A new pane opens without focus so typing stays in
+// the prompt; a pane hidden behind another tab needs focus to come to the front.
+async function _togglePane($: EngineInterface): Promise<void> {
+  const pane = (await $.ui.panes()).find((open) => open.id === PANE)
+  if (pane?.isShown) return $.ui.close({ id: PANE })
+  if (pane) {
+    await $.ui.open({ id: PANE, title: 'Compass', focus: true })
+    return
+  }
+  await $.ui.open({ id: PANE, title: 'Compass' })
+}
+
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'compass',
-      description: 'Print the session summary card. refresh: write a new summary first. pane: open the side pane',
+      description: 'Open the compass pane. refresh: also write a new summary',
     })
     return next(e)
   })
@@ -422,7 +348,6 @@ export const register: Register = (on) => {
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.reason !== 'answer' || e.agentId !== undefined) return result
-    await update($, turn, (count) => count + 1)
     const started = await read($, prompts)
     await update($, answeredPrompts, () => started)
     await update($, lastAnswer, () => e.answer)
@@ -432,87 +357,21 @@ export const register: Register = (on) => {
 
   on('command.run', { command: 'compass' }, async ($, e) => {
     const arg = e.args.trim()
-    if (arg === 'pane') {
-      await $.ui.open({ id: PANE, title: 'Compass', focus: true })
-      return { text: 'Compass pane opened. Esc returns to the prompt.' }
-    }
     // A command hook's time limit keeps running while it awaits a fork another hook started, so do not join it.
-    if (arg === 'refresh' && inflight !== null) {
-      return { text: 'A summary is already being written for the last turn. Run /compass in a few seconds to see it.' }
-    }
-    if (arg === 'refresh') await refresh($)
-    return { text: formatCard(await read($, summary)) }
-  })
-
-  // Card: a frame with the title in its top border, the pane's sections inside, two columns when wide.
-  on('ui.render', { component: 'CommandOutput', props: { command: 'compass' } }, async ($, e, next) => {
-    const card = parseCard(e.props.text)
-    if (e.props.isErrored || card === null) return next(e)
-    const ui = $.ui.resolve(e)
-    const { Box, Text } = ui
-    const view = cardView(card)
-    const isComplete = view.total > 0 && view.done === view.total
-    const isWide = (e.viewport?.columns ?? 0) >= TWO_COLUMN_MIN
-    const stepNote = view.total > 0 && !isComplete ? `step ${view.done + 1} of ${view.total}` : ''
-    const now = _nowBlock(ui, isComplete, view.current, view.lastTurn, stepNote)
-    const nextBlock = _nextBlock(ui, view.next)
-    const asks = _askBlock(ui, view.asks)
-    return (
-      <Box flexDirection="column" borderStyle="round" borderColor={ACCENT} paddingX={1} marginTop={1}>
-        <Box position="absolute" top={-1} left={1}>
-          <Text color={ACCENT} bold>
-            {' '}
-            ◎ {view.title}{' '}
-          </Text>
-        </Box>
-        {view.turn !== '' && (
-          <Box position="absolute" top={-1} right={1}>
-            <Text dimColor> turn {view.turn} </Text>
-          </Box>
-        )}
-        {isWide ? (
-          <Box columnGap={3}>
-            <Box flexDirection="column" width="50%" rowGap={1}>
-              {now}
-              {nextBlock}
-            </Box>
-            <Box flexDirection="column" width="50%">
-              {asks}
-            </Box>
-          </Box>
-        ) : (
-          <Box flexDirection="column" rowGap={1}>
-            {now}
-            {nextBlock}
-            {asks}
-          </Box>
-        )}
-        <Box marginTop={1} justifyContent="space-between">
-          {_bar(ui, view.done, view.total, CARD_BAR_CELLS)}
-          <Text>
-            {view.done > 0 && (
-              <Text>
-                <Text color={DONE}>✓</Text>
-                <Text dimColor> {view.done} done</Text>
-              </Text>
-            )}
-            {view.decisions.length > 0 && (
-              <Text>
-                <Text color={NEXT}>{'  '}◇</Text>
-                <Text dimColor> {view.decisions.length} decided</Text>
-              </Text>
-            )}
-          </Text>
-        </Box>
-      </Box>
-    )
+    const isBusy = arg === 'refresh' && inflight !== null
+    // Open first: the pane redraws when the new summary lands, and a slow fork must not keep it closed.
+    const opened = await $.ui.open({ id: PANE, title: 'Compass', focus: true })
+    if (arg === 'refresh' && !isBusy) await refresh($)
+    if (!opened.isPlaced) return { text: `The compass pane could not open here: ${opened.reason}` }
+    if (isBusy) return { text: 'A summary is already being written for the last turn. The pane updates when it lands.' }
+    return { text: 'Compass pane opened. Esc returns to the prompt.' }
   })
 
   // Band: one row led by the current step; the title is cut first, and the question count stays quiet.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const value = await read($, summary)
     if (e.props.hasSurvey || value === null) return next(e)
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     const current = _current(value.steps)
     const done = _doneCount(value.steps)
     const questionCount = value.questions.length
@@ -525,6 +384,7 @@ export const register: Register = (on) => {
     )
     const isMet = _isComplete(value.steps)
     const isAwaiting = await _isAwaiting($, value.steps)
+    const hasCurrentStep = !isMet && current !== ''
     return (
       <Box justifyContent="space-between">
         <Box flexShrink={1}>
@@ -540,17 +400,18 @@ export const register: Register = (on) => {
                 <Text dimColor>{'  ·  '}updates when a turn answers</Text>
               </Text>
             )}
-            {!isMet && current !== '' && (
+            {hasCurrentStep && (
               <Text>
-                {glyph} <Text bold>{current}</Text>
+                {glyph} <Text dimColor>Now: </Text>
+                <Text bold>{current}</Text>
                 <Text dimColor>{'  ·  '}</Text>
                 <Text color={ACCENT}>
-                  {done}/{value.steps.length}
+                  {done}/{value.steps.length} done
                 </Text>
               </Text>
             )}
             <Text dimColor>
-              {'  '}
+              {hasCurrentStep ? '  ·  ' : isMet ? '  ' : ''}
               {value.title}
             </Text>
           </Text>
@@ -566,17 +427,28 @@ export const register: Register = (on) => {
             </Text>
           </Box>
         )}
+        <Box flexShrink={0} marginLeft={2}>
+          <Button
+            key="pane"
+            plain
+            hover={{ scope: 'compass-pane', color: ACCENT, bold: true }}
+            autoFocus
+            label="Pane ›"
+            onPress={() => _togglePane($)}
+          />
+        </Box>
       </Box>
     )
   })
 
-  // Pane: sections with colored headers, current step first; finished steps, decisions and parked tasks fold.
+  // Pane: sections with colored headers, current step first; finished steps, decisions and tasks for later fold.
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const value = await read($, summary)
     const open = await read($, sections)
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
-    if (value === null) return <Text dimColor>The objective appears after the first turn ends.</Text>
+    if (value === null)
+      return <Text dimColor>The objective appears after the first turn ends. Run /compass refresh if it does not.</Text>
 
     const columns = e.props.bodyColumns
     const done = _doneCount(value.steps)
@@ -619,29 +491,22 @@ export const register: Register = (on) => {
       <Box flexDirection="column">
         {_titleRule(ui, 'c o m p a s s', columns)}
         <Box marginTop={1} flexDirection="column">
-          {_header(ui, ACCENT, 'OBJECTIVE', `turn ${value.turn}`)}
+          {_header(ui, ACCENT, 'OBJECTIVE')}
           <Text bold>{value.title}</Text>
           {_bar(ui, done, value.steps.length, barCells)}
         </Box>
         <Box marginTop={1} flexDirection="column" rowGap={1}>
-          {_nowBlock(
-            ui,
-            isComplete,
-            _current(value.steps),
-            value.lastTurn,
-            _stepNote(value.steps),
-            await _isAwaiting($, value.steps),
-          )}
+          {_nowBlock(ui, isComplete, _current(value.steps), value.lastTurn, await _isAwaiting($, value.steps))}
           {!isComplete && _nextBlock(ui, _next(value.steps))}
           {_askBlock(ui, value.questions)}
         </Box>
         {folds.length > 0 && (
           <Box marginTop={1} flexDirection="column">
-            {done > 0 && fold('done', 'p', DONE, 'DONE', `${done} steps`, '✓', doneSteps)}
+            {done > 0 && fold('done', 'p', DONE, 'DONE', `${done} ${done === 1 ? 'step' : 'steps'}`, '✓', doneSteps)}
             {value.decisions.length > 0 &&
               fold('decisions', 'd', NEXT, 'DECIDED', String(value.decisions.length), '◇', value.decisions)}
             {value.parked.length > 0 &&
-              fold('parked', 'k', NEXT, 'PARKED', String(value.parked.length), '◇', value.parked)}
+              fold('parked', 'l', NEXT, 'LATER', String(value.parked.length), '◇', value.parked)}
           </Box>
         )}
         {folds.length > 1 && (

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,16 +9,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="assets/compass.css">
 <link rel="stylesheet" href="assets/site.css">
-<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light' } catch {}</script>
+<script>let theme = 'light'; try { theme = localStorage.getItem('theme') || theme } catch {} document.documentElement.dataset.theme = theme</script>
 <style>
-  /* The pipeline: six stages in a row, one lit at a time. */
-  .pipe { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; counter-reset: stage; }
-  @media (max-width: 760px) { .pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* The pipeline: six stages in two rows of three (three rows of two on a phone), one lit at a time. */
+  .pipe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; counter-reset: stage; }
+  @media (max-width: 560px) { .pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .stage-btn { all: unset; cursor: pointer; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--muted); transition: border-color 200ms ease-out, color 200ms ease-out; }
   .stage-btn b { display: block; font: 600 11px var(--mono); color: var(--faint); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stage-btn:hover { color: var(--ink); }
   .stage-btn.on { border-color: var(--accent); color: var(--ink); background: var(--panel-2); }
-  .stage-btn.on b { color: var(--accent); }
+  .stage-btn.on b { color: var(--accent-ink); }
   .stage-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .detail { display: flex; flex-direction: column; gap: 12px; }
   .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
@@ -35,28 +35,27 @@
   <a href="index.html">Overview</a>
   <a href="how-it-works.html" aria-current="page">How it works</a>
   <a class="gh" href="https://github.com/tonywu71/session-compass">GitHub<span class="gh-stars" hidden>★ <span id="gh-stars"></span></span></a>
-  <button class="theme-toggle" type="button" aria-label="Switch to light mode">☀</button>
+  <button class="theme-toggle" type="button" aria-label="Switch to dark mode">☾</button>
 </div></header>
 
 <div class="layout">
   <nav class="toc" aria-label="On this page">
     <b>On this page</b>
     <a href="#top">Introduction</a>
-    <a href="#pipeline">From a turn to the views</a>
-    <a href="#summary">The summary</a>
-    <a href="#cards">Cards are snapshots</a>
-    <a href="#skips">What the mod skips</a>
-    <a href="#state">Where the state lives</a>
+    <a href="#pipeline">Update cycle</a>
+    <a href="#summary">Summary format</a>
+    <a href="#skips">Skipped turns</a>
+    <a href="#state">State</a>
   </nav>
 
   <article>
     <section id="top">
       <h1>How it works</h1>
-      <p class="lead">Session Compass is one hooks module, <code>session-compass/hooks/register.tsx</code>, that runs inside Claude Code. After each turn, it asks Claude for a summary. Whenever Claude Code draws the band, the pane or a card, the mod draws that summary.</p>
+      <p class="lead">Session Compass is one hooks module, <code>session-compass/hooks/register.tsx</code>, that runs inside Claude Code. After each turn, it asks Claude for a summary. Whenever Claude Code draws the band or the pane, the mod draws that summary.</p>
     </section>
 
     <section id="pipeline">
-      <h2>From a turn to the views</h2>
+      <h2>Update cycle</h2>
       <p>Each finished turn goes through the same six stages. Step through them, or click a stage.</p>
       <div class="controls">
         <button class="btn" id="prev">← Previous</button>
@@ -68,7 +67,7 @@
       <div class="detail" id="detail"></div>
       <figure class="diagram">
         <div class="dg-scroll">
-        <svg class="dg" viewBox="0 0 960 560" width="100%" style="min-width:720px" role="img" aria-labelledby="dg-seq-title dg-seq-desc">
+        <svg class="dg" viewBox="0 0 960 560" width="100%" style="min-width:600px" role="img" aria-labelledby="dg-seq-title dg-seq-desc">
           <title id="dg-seq-title">From turn end to new summary</title>
           <desc id="dg-seq-desc">When an answered turn ends, the mod asks a forked Claude for a JSON summary over the cached transcript; a valid reply is stored in session state and the band and pane redraw, while a bad reply is dropped and the old summary stays.</desc>
           <defs>
@@ -156,7 +155,7 @@
     </section>
 
     <section id="summary">
-      <h2>The summary</h2>
+      <h2>Summary format</h2>
       <p>The fork's reply is one JSON object. The mod keeps it in session state, and every view reads from it. Here is a full example.</p>
 <pre data-lang="json" data-label="summary.json">{
   "title": "Uploader retries",
@@ -176,102 +175,18 @@
       <table>
         <thead><tr><th>Field</th><th>Limit</th><th>Shown as</th></tr></thead>
         <tbody>
-          <tr><td><code>title</code></td><td>2 to 4 words</td><td>The pane heading, the card frame and the end of the band</td></tr>
+          <tr><td><code>title</code></td><td>2 to 4 words</td><td>The pane heading and the end of the band</td></tr>
           <tr><td><code>steps</code></td><td>3 to 7, one <code>doing</code></td><td>NOW, NEXT, the progress bar and the DONE fold</td></tr>
           <tr><td><code>questions</code></td><td>Up to 3</td><td>WAITING ON YOU, and the count on the right of the band</td></tr>
           <tr><td><code>decisions</code></td><td>Up to 4</td><td>The DECIDED fold</td></tr>
-          <tr><td><code>parked</code></td><td>Up to 3</td><td>The PARKED fold</td></tr>
+          <tr><td><code>parked</code></td><td>Up to 3</td><td>The LATER fold</td></tr>
           <tr><td><code>lastTurn</code></td><td>Under 15 words</td><td>The ↳ line under NOW</td></tr>
         </tbody>
       </table>
     </section>
 
-    <section id="cards">
-      <h2>Cards are snapshots</h2>
-      <p>The card's text, which Claude also reads, is stored with the transcript row. When Claude Code draws the row again, for example after you scroll, the mod reads the fields back from that text, not from the live summary. So a card from turn 4 still shows turn 4 after the summary moves on.</p>
-      <div class="pair">
-        <figure><div class="scroll"><div class="t-term" id="card-old" style="--cols:48"></div></div><figcaption>Printed at turn 4, drawn again at turn 9, and unchanged.</figcaption></figure>
-        <figure><div class="scroll"><div class="t-term" id="card-new" style="--cols:48"></div></div><figcaption>Printed at turn 9.</figcaption></figure>
-      </div>
-      <figure class="diagram">
-        <div class="dg-scroll">
-        <svg class="dg" viewBox="0 0 960 440" width="100%" style="min-width:720px" role="img" aria-labelledby="dg-views-title dg-views-desc">
-          <title id="dg-views-title">One summary, three views</title>
-          <desc id="dg-views-desc">The band and the pane read the summary in session state on every redraw, while /compass reads it once, writes the card text into its transcript row, and the card is then redrawn only from that text.</desc>
-          <defs>
-            <marker id="dg-views-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="m-muted" points="0 0, 8 3, 0 6"/></marker>
-            <marker id="dg-views-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="m-accent" points="0 0, 8 3, 0 6"/></marker>
-          </defs>
-        
-          <!-- zones -->
-          <rect class="zone" x="24" y="136" width="208" height="112" rx="8"/>
-          <text class="eyebrow" x="84" y="149" text-anchor="middle">SESSION STATE</text>
-        
-          <rect class="zone" x="312" y="24" width="208" height="220" rx="8"/>
-          <text class="eyebrow" x="400" y="37" text-anchor="middle">LIVE · EVERY REDRAW</text>
-        
-          <rect class="zone" x="312" y="272" width="632" height="104" rx="8"/>
-          <text class="eyebrow" x="432" y="285" text-anchor="middle">SNAPSHOT · DRAWN FROM OWN TEXT</text>
-        
-          <!-- connectors -->
-          <path class="wire" d="M216,184 H256 Q264,184 264,176 V92 Q264,84 272,84 H335" marker-end="url(#dg-views-arrow)"/>
-          <line class="wire" x1="216" y1="200" x2="335" y2="200" marker-end="url(#dg-views-arrow)"/>
-          <path class="wire" d="M216,216 H272 Q280,216 280,224 V324 Q280,332 288,332 H335" marker-end="url(#dg-views-arrow)"/>
-          <rect class="bg" x="288" y="252" width="56" height="12" rx="2"/>
-          <text class="lbl" x="292" y="261">READ ONCE</text>
-        
-          <line class="wire" x1="480" y1="332" x2="567" y2="332" marker-end="url(#dg-views-arrow)"/>
-          <rect class="bg" x="494" y="312" width="60" height="12" rx="2"/>
-          <text class="lbl" x="524" y="321" text-anchor="middle">WRITE TEXT</text>
-        
-          <line class="wire wire-accent" x1="712" y1="332" x2="799" y2="332" marker-end="url(#dg-views-arrow-accent)"/>
-          <rect class="bg" x="726" y="312" width="60" height="12" rx="2"/>
-          <text class="lbl lbl-accent" x="756" y="321" text-anchor="middle">PARSE TEXT</text>
-        
-          <!-- nodes -->
-          <rect class="bg" x="40" y="168" width="176" height="64" rx="6"/>
-          <rect class="node" x="40" y="168" width="176" height="64" rx="6"/>
-          <text class="name" x="128" y="198" text-anchor="middle">Summary</text>
-          <text class="sub" x="128" y="216" text-anchor="middle">latest fork reply</text>
-        
-          <rect class="bg" x="336" y="56" width="160" height="56" rx="6"/>
-          <rect class="node" x="336" y="56" width="160" height="56" rx="6"/>
-          <text class="name" x="416" y="80" text-anchor="middle">Band</text>
-          <text class="sub" x="416" y="98" text-anchor="middle">AbovePrompt</text>
-        
-          <rect class="bg" x="336" y="172" width="160" height="56" rx="6"/>
-          <rect class="node" x="336" y="172" width="160" height="56" rx="6"/>
-          <text class="name" x="416" y="196" text-anchor="middle">Pane</text>
-          <text class="sub" x="416" y="214" text-anchor="middle">/compass pane</text>
-        
-          <rect class="bg" x="336" y="304" width="144" height="56" rx="6"/>
-          <rect class="node" x="336" y="304" width="144" height="56" rx="6"/>
-          <text class="name" x="408" y="328" text-anchor="middle">/compass</text>
-          <text class="sub" x="408" y="346" text-anchor="middle">formatCard</text>
-        
-          <rect class="bg" x="568" y="304" width="144" height="56" rx="6"/>
-          <rect class="node" x="568" y="304" width="144" height="56" rx="6"/>
-          <text class="name" x="640" y="328" text-anchor="middle">Transcript row</text>
-          <text class="sub" x="640" y="346" text-anchor="middle">card text</text>
-        
-          <rect class="bg" x="800" y="304" width="136" height="56" rx="6"/>
-          <rect class="node node-focal" x="800" y="304" width="136" height="56" rx="6"/>
-          <text class="name" x="868" y="328" text-anchor="middle">Card</text>
-          <text class="sub" x="868" y="346" text-anchor="middle">parseCard</text>
-        
-          <!-- legend -->
-          <line class="rule" x1="24" y1="396" x2="936" y2="396"/>
-          <text class="eyebrow" x="24" y="420">LEGEND</text>
-          <line class="wire" x1="100" y1="417" x2="128" y2="417"/><text class="lbl" x="136" y="420">READS THE SUMMARY OR CARD TEXT</text>
-          <line class="wire wire-accent" x1="352" y1="417" x2="380" y2="417"/><text class="lbl" x="388" y="420">REDRAW FROM SNAPSHOT</text>
-        </svg>
-        </div>
-        <figcaption>The band and the pane follow the latest summary. A card keeps the text it printed.</figcaption>
-      </figure>
-    </section>
-
     <section id="skips">
-      <h2>What the mod skips</h2>
+      <h2>Skipped turns</h2>
       <ul>
         <li><b>Subagent turns.</b> When a subagent finishes its own turn, the mod doesn't count a turn or start a fork.</li>
         <li><b>Aborted or refused turns.</b> Only turns that end with an answer start a fork.</li>
@@ -280,13 +195,12 @@
     </section>
 
     <section id="state">
-      <h2>Where the state lives</h2>
+      <h2>State</h2>
       <table>
         <thead><tr><th>Value</th><th>Kept in</th><th>Why</th></tr></thead>
         <tbody>
           <tr><td><code>summary</code></td><td><code>$.state</code>, per session</td><td>Every view reads it. A write redraws exactly the views that read it.</td></tr>
           <tr><td><code>sections</code></td><td><code>$.state</code></td><td>Which pane folds are open. It survives a reload of the mod.</td></tr>
-          <tr><td><code>turn</code></td><td><code>$.state</code></td><td>Counts main loop turns that ended with an answer.</td></tr>
           <tr><td><code>prompts</code></td><td><code>$.state</code></td><td>Counts main loop turns started from a prompt. A prompt queued behind a running turn counts when its own turn starts.</td></tr>
           <tr><td><code>answeredPrompts</code>, <code>coveredPrompts</code></td><td><code>$.state</code></td><td>How many of those turns had ended with an answer at the last answered turn, and how many the stored summary covers. After a met objective, the views show New request until a summary covers the newest turn.</td></tr>
           <tr><td><code>lastAnswer</code></td><td><code>$.state</code></td><td>The last answer, sent to the fork, because the fork replays the request and not its reply.</td></tr>
@@ -305,14 +219,14 @@
 <script>
 const C = window.Compass;
 const STAGES = [
-  ['turn.complete', 'Turn ends', 'Claude finishes a turn on the main loop with an answer. The hook lets the turn complete first, and then adds 1 to the turn count.', '', ''],
+  ['turn.complete', 'Turn ends', 'Claude finishes a turn on the main loop with an answer. The hook lets the turn complete first, then starts a summary.', '', ''],
   ['$.model.fork', 'Fork', 'The mod asks one question, with no tools, over the session\'s own transcript. The fork reuses the prompt cache, so the long transcript is mostly a cache read. The turn\'s final reply goes in the prompt, because the fork replays the request and not its reply. The previous summary goes in too, to keep the wording stable.', 'text',
     'Summarize where this session stands. Reply with JSON only, no prose, in this shape: …\n\nPrevious summary:\n{"title": "Uploader retries", …}'],
-  ['reply', 'JSON reply', 'The reply is about 200 tokens. It has a short title, the objective, 3 to 7 steps marked done, doing or todo, decisions, open questions, parked tasks, and what the last turn did.', 'json',
+  ['reply', 'JSON reply', 'The reply is about 200 tokens. It has a short title, the objective, 3 to 7 steps marked done, doing or todo, decisions, open questions, tasks for later, and what the last turn did.', 'json',
     '{\n  "title": "Uploader retries",\n  "steps": [{ "text": "Add backoff with jitter", "status": "doing" }],\n  "questions": ["Max retries: 3 or 5?"]\n}'],
   ['parseSummary', 'Check', 'The reply is model output, so the mod checks it. The outermost {…} must parse, and the objective must be a string that isn\'t empty. The mod cuts lists to their limits. A reply that fails the check is dropped.', '', ''],
   ['$.state', 'Store', 'The mod writes the summary to session state. The write redraws every view that read the summary, and nothing polls or waits on a timer.', '', ''],
-  ['ui.render', 'Draw', 'The band, the pane and new cards draw from the stored summary the next time Claude Code draws them.', '', ''],
+  ['ui.render', 'Draw', 'The band and the pane draw from the stored summary the next time Claude Code draws them.', '', ''],
 ];
 let active = 0;
 let playing = false;
@@ -349,11 +263,6 @@ document.getElementById('play').addEventListener('click', () => setPlaying(!play
 pipe.addEventListener('click', e => { const el = e.target.closest('.stage-btn'); if (el) { setPlaying(false); go(Number(el.dataset.i)); } });
 showStage();
 
-const base = { title: 'Uploader retries', decisions: ['Use tenacity, already a dependency', 'Retry only on 5xx and timeouts'], parked: [] };
-const snapshot = (n, last, questions) => ({ ...base, turn: n === 2 ? 4 : 9, lastTurn: last, questions,
-  steps: ['Find the S3 upload call sites', 'Wrap put_object in a retry', 'Add backoff with jitter', 'Test with a flaky S3 mock'].map((text, i) => ({ text, status: i < n ? 'done' : i === n ? 'doing' : 'todo' })) });
-document.getElementById('card-old').innerHTML = C.card(snapshot(2, 'Wrapped put_object in a retry loop.', ['Max retries: 3 or 5?']), { cols: 48 });
-document.getElementById('card-new').innerHTML = C.card(snapshot(3, 'Added exponential backoff with full jitter.', []), { cols: 48 });
 </script>
 </body>
 </html>
