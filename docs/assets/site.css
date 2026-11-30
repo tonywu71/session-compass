@@ -1,4 +1,4 @@
-/* Docs theme: these root tokens are the dark theme, in the same ink as the terminal views, with an amber accent. Terminal specimens use compass.css. */
+/* Docs theme: these root tokens are the dark theme, in the same ink as the terminal views, with the Claude Code orange as the accent. Terminal specimens use compass.css. */
 :root {
   color-scheme: dark;
   --bg: oklch(0.19 0.015 265);
@@ -8,7 +8,8 @@
   --muted: oklch(0.76 0.02 265);
   --faint: oklch(0.67 0.02 265);
   --rule: oklch(0.31 0.02 265);
-  --accent: oklch(0.8 0.13 75);
+  --accent: #d97757;
+  --accent-ink: #d97757;
   --blue: oklch(0.74 0.12 265);
   --green: oklch(0.8 0.14 135);
   --violet: oklch(0.74 0.13 300);
@@ -40,7 +41,9 @@
   --muted: oklch(0.42 0.015 265);
   --faint: oklch(0.53 0.015 265);
   --rule: oklch(0.91 0.006 265);
-  --accent: oklch(0.57 0.15 55);
+  --accent: #d97757;
+  /* Orange text on white needs a darker shade to reach 4.5:1. */
+  --accent-ink: #b8562f;
   --blue: oklch(0.5 0.15 265);
   --green: oklch(0.5 0.13 145);
   --violet: oklch(0.5 0.16 300);
@@ -58,7 +61,8 @@
   --muted: oklch(0.76 0.02 265);
   --faint: oklch(0.67 0.02 265);
   --rule: oklch(0.31 0.02 265);
-  --accent: oklch(0.8 0.13 75);
+  --accent: #d97757;
+  --accent-ink: #d97757;
   color: var(--ink);
 }
 /* In light mode, the stage text and the diagrams sit on tinted cards instead of the bare page. */
@@ -90,7 +94,7 @@ body {
   font: 15px / 1.65 var(--sans);
 }
 a {
-  color: var(--accent);
+  color: var(--accent-ink);
   text-underline-offset: 3px;
 }
 :focus-visible {
@@ -164,7 +168,7 @@ a {
   border: 1px solid var(--rule);
   border-radius: 999px;
   font: 600 12px var(--mono);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .theme-toggle {
@@ -420,7 +424,7 @@ li::marker {
 }
 .c-num,
 .c-lit {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .c-punc {
   color: var(--faint);
@@ -458,7 +462,7 @@ li::marker {
 }
 .pill {
   font: 500 13px var(--mono);
-  color: var(--accent);
+  color: var(--accent-ink);
   margin-left: var(--space-sm);
 }
 .stage {
@@ -648,7 +652,7 @@ footer {
   letter-spacing: 0.06em;
 }
 .dg .lbl-accent {
-  fill: var(--accent);
+  fill: var(--accent-ink);
 }
 .dg .guard {
   fill: var(--muted);
