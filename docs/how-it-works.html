@@ -160,7 +160,6 @@
 <pre data-lang="json" data-label="summary.json">{
   "title": "Uploader retries",
   "objective": "Make S3 uploads retry on transient failures",
-  "doneWhen": "A flaky S3 mock passes 50 runs in a row",
   "steps": [
     { "text": "Find the S3 upload call sites", "status": "done" },
     { "text": "Wrap put_object in a retry", "status": "done" },

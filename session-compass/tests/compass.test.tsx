@@ -5,7 +5,6 @@ import { parseSummary } from '../hooks/register'
 
 const reply = (title: string, current: string) => `Here you go:
 {"title": "${title}", "objective": "Move SFT dataloading from JSONL to Lance",
- "doneWhen": "A run trains 500 steps from Lance",
  "steps": [{"text": "Write converter", "status": "done"},
            {"text": "${current}", "status": "doing"},
            {"text": "Benchmark throughput", "status": "todo"}],

@@ -3,7 +3,6 @@ export type Step = { text: string; status: StepStatus }
 export type Summary = {
   title: string
   objective: string
-  doneWhen: string
   steps: Step[]
   decisions: string[]
   questions: string[]
