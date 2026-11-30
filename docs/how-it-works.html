@@ -160,7 +160,6 @@
 <pre data-lang="json" data-label="summary.json">{
   "title": "Uploader retries",
   "objective": "Make S3 uploads retry on transient failures",
-  "doneWhen": "A flaky S3 mock passes 50 runs in a row",
   "steps": [
     { "text": "Find the S3 upload call sites", "status": "done" },
     { "text": "Wrap put_object in a retry", "status": "done" },
@@ -176,7 +175,7 @@
         <thead><tr><th>Field</th><th>Limit</th><th>Shown as</th></tr></thead>
         <tbody>
           <tr><td><code>title</code></td><td>2 to 4 words</td><td>The pane heading and the end of the band</td></tr>
-          <tr><td><code>steps</code></td><td>3 to 7, one <code>doing</code></td><td>NOW, NEXT, the progress bar and the DONE fold</td></tr>
+          <tr><td><code>steps</code></td><td>1 to 7, one <code>doing</code></td><td>NOW, NEXT, the progress bar and the DONE fold</td></tr>
           <tr><td><code>questions</code></td><td>Up to 3</td><td>WAITING ON YOU, and the count on the right of the band</td></tr>
           <tr><td><code>decisions</code></td><td>Up to 4</td><td>The DECIDED fold</td></tr>
           <tr><td><code>parked</code></td><td>Up to 3</td><td>The LATER fold</td></tr>
@@ -222,7 +221,7 @@ const STAGES = [
   ['turn.complete', 'Turn ends', 'Claude finishes a turn on the main loop with an answer. The hook lets the turn complete first, then starts a summary.', '', ''],
   ['$.model.fork', 'Fork', 'The mod asks one question, with no tools, over the session\'s own transcript. The fork reuses the prompt cache, so the long transcript is mostly a cache read. The turn\'s final reply goes in the prompt, because the fork replays the request and not its reply. The previous summary goes in too, to keep the wording stable.', 'text',
     'Summarize where this session stands. Reply with JSON only, no prose, in this shape: …\n\nPrevious summary:\n{"title": "Uploader retries", …}'],
-  ['reply', 'JSON reply', 'The reply is about 200 tokens. It has a short title, the objective, 3 to 7 steps marked done, doing or todo, decisions, open questions, tasks for later, and what the last turn did.', 'json',
+  ['reply', 'JSON reply', 'The reply is about 200 tokens. It has a short title, the objective, 1 to 7 steps marked done, doing or todo, decisions, open questions, tasks for later, and what the last turn did.', 'json',
     '{\n  "title": "Uploader retries",\n  "steps": [{ "text": "Add backoff with jitter", "status": "doing" }],\n  "questions": ["Max retries: 3 or 5?"]\n}'],
   ['parseSummary', 'Check', 'The reply is model output, so the mod checks it. The outermost {…} must parse, and the objective must be a string that isn\'t empty. The mod cuts lists to their limits. A reply that fails the check is dropped.', '', ''],
   ['$.state', 'Store', 'The mod writes the summary to session state. The write redraws every view that read the summary, and nothing polls or waits on a timer.', '', ''],

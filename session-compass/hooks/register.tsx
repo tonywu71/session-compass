@@ -30,18 +30,18 @@ const lastAnswer = atom({ plugin: 'session-compass', key: 'lastAnswer' } as cons
 const ANSWER_CHARS = 4000
 
 const SUMMARY_PROMPT = `Summarize where this session stands. Reply with JSON only, no prose, in this shape:
-{"title": string, "objective": string, "doneWhen": string, "steps": [{"text": string, "status": "done"|"doing"|"todo"}], "decisions": string[], "questions": string[], "parked": string[], "lastTurn": string}
+{"title": string, "objective": string, "steps": [{"text": string, "status": "done"|"doing"|"todo"}], "decisions": string[], "questions": string[], "parked": string[], "lastTurn": string}
 
 Rules:
 - title: the objective in 2 to 4 words, like a project name.
-- objective: the user's current main goal in one short sentence (max 12 words).
-- doneWhen: how the user will know the objective is met, one sentence, or "" if unclear.
-- steps: 3 to 7 steps toward the objective, each under 8 words. Exactly one "doing" unless all are done.
+- objective: the user's current main goal in one short sentence (max 12 words). A new goal replaces it; a step toward the same goal does not.
+- steps: 1 to 7 steps toward the objective, each under 8 words. A step is work the user would recognize, often several turns long; a one-off question gets one step. Exactly one "doing" unless all are done.
 - decisions: choices already made in this session, under 10 words each, max 4.
 - questions: open questions still waiting on the user, max 3.
 - parked: side tasks raised but set aside, max 3.
 - lastTurn: what the last turn achieved, under 15 words.
-Keep wording stable when nothing changed.
+List decisions, questions and parked newest first. When a list is full, drop the oldest.
+Copy each title, step, decision, question and parked item from the previous summary word for word while it still holds; change only its status. Add, split or remove steps only when the plan itself changed.
 Trust the conversation over the previous summary: drop steps, decisions and questions the conversation reversed or replaced. Keep earlier ones it no longer mentions.`
 
 let inflight: Promise<void> | null = null
@@ -157,7 +157,6 @@ export function parseSummary(text: string): Summary | null {
   return {
     title: _text(raw.title) || objective,
     objective,
-    doneWhen: _text(raw.doneWhen),
     steps: _steps(raw.steps),
     decisions: _strings(raw.decisions, 4),
     questions: _strings(raw.questions, 3),

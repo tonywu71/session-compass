@@ -5,7 +5,6 @@ import { parseSummary } from '../hooks/register'
 
 const reply = (title: string, current: string) => `Here you go:
 {"title": "${title}", "objective": "Move SFT dataloading from JSONL to Lance",
- "doneWhen": "A run trains 500 steps from Lance",
  "steps": [{"text": "Write converter", "status": "done"},
            {"text": "${current}", "status": "doing"},
            {"text": "Benchmark throughput", "status": "todo"}],
@@ -72,6 +71,15 @@ test('parseSummary keeps valid JSON and drops garbage', () => {
   expect(parseSummary('no json here')).toBe(null)
   expect(parseSummary('{"objective": ""}')).toBe(null)
   expect(parseSummary('{"objective": "Ship it"}')?.title).toBe('Ship it')
+})
+
+test('parseSummary keeps the newest items of a full list, which the prompt puts first', () => {
+  expect(parseSummary('{"objective": "Ship", "decisions": ["e", "d", "c", "b", "a"]}')?.decisions).toEqual([
+    'e',
+    'd',
+    'c',
+    'b',
+  ])
 })
 
 test('/compass with no argument opens the pane with the focus and writes no summary', async ($, on) => {
