@@ -39,7 +39,33 @@ claude plugin install session-compass@tonywu71-mods
 
 Needs Claude Code 2.1.287 or later.
 
-## Usage
+## Views
+
+<table>
+<tr>
+<td width="40%" valign="middle">
+
+**Side pane**
+
+Opens with `/compass` or the band's `[Details]` button. The current step, the next one and your open questions come first. Finished steps, decisions and tasks for later fold away.
+
+**Band above the prompt**
+
+Always on, one row. The current step comes first, so a narrow terminal cuts the title instead. The `◎` turns to `✻` while Claude works.
+
+</td>
+<td width="60%" align="center">
+<img src="docs/assets/readme-pane.webp" alt="The side pane: the objective and progress bar, NOW, NEXT, WAITING ON YOU, then the DONE, DECIDED and LATER folds." width="345">
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<img src="docs/assets/readme-band.webp" alt="The band above the prompt: the current step, 2/5 done, the session title, 1 question waiting and the [Details] button." width="100%">
+</td>
+</tr>
+</table>
+
+## Commands
 
 The band updates by itself after each turn.
 
