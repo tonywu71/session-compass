@@ -144,7 +144,8 @@ a {
 }
 @media (max-width: 480px) {
   .topbar-in {
-    gap: 14px;
+    gap: 12px;
+    font-size: 13px;
   }
   .brand {
     font-size: 0;
@@ -516,6 +517,70 @@ li::marker {
   color: var(--ink);
   font-weight: 600;
 }
+/* Gallery: a palette picker above one preview. Each button carries its palette, so its dots show that palette's roles. */
+.swatch-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.swatch-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: 500 14px var(--sans);
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 6px 14px 6px 10px;
+  cursor: pointer;
+}
+.swatch-picker button:hover {
+  color: var(--ink);
+}
+.swatch-picker button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--panel-2);
+}
+.swatch-picker button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.dots .sw {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+/* Gallery: one swatch per role, with the theme color it uses. */
+.roles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.roles li {
+  display: grid;
+  grid-template-columns: 12px 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+}
+.roles .sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.roles code {
+  justify-self: start;
+}
 
 /* Commands and keys: a compact reference table, with row rules and no frame. */
 .keys {
@@ -579,6 +644,10 @@ td code {
 }
 .next.prev {
   justify-content: flex-start;
+}
+.next.pair {
+  justify-content: space-between;
+  gap: var(--space-md);
 }
 .next a {
   font: 600 18px var(--display);
