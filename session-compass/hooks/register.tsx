@@ -36,7 +36,7 @@ Rules:
 - title: the objective in 2 to 4 words, like a project name.
 - objective: the user's current main goal in one short sentence (max 12 words).
 - doneWhen: how the user will know the objective is met, one sentence, or "" if unclear.
-- steps: 3 to 7 steps toward the objective, each under 8 words. Exactly one "doing" unless all are done.
+- steps: 1 to 7 steps toward the objective, each under 8 words. A step is work the user would recognize, often several turns long; a one-off question gets one step. Exactly one "doing" unless all are done.
 - decisions: choices already made in this session, under 10 words each, max 4.
 - questions: open questions still waiting on the user, max 3.
 - parked: side tasks raised but set aside, max 3.
