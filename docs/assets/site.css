@@ -1,4 +1,4 @@
-/* Docs theme: dark, in the same ink as the terminal views, with an amber accent. Terminal specimens use compass.css. */
+/* Docs theme: these root tokens are the dark theme, in the same ink as the terminal views, with an amber accent. Terminal specimens use compass.css. */
 :root {
   color-scheme: dark;
   --bg: oklch(0.19 0.015 265);
@@ -24,28 +24,31 @@
   --space-sm: 8px;
   --space-md: 16px;
   --space-lg: 24px;
-  --space-xl: 48px;
-  --space-2xl: 72px;
+  --space-xl: 40px;
+  /* One content column: every block in the article shares this width, so right edges line up. */
+  --content: 760px;
+  --toc: 160px;
+  --page: calc(var(--toc) + var(--space-xl) + var(--content) + 32px);
 }
-/* Light theme, chosen with the menu bar toggle. Terminal specimens stay dark, like a real terminal. */
+/* Light theme, the default: a plain white page. The menu bar toggle switches to dark. Terminal specimens stay dark, like a real terminal. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: oklch(0.985 0.004 265);
-  --panel: oklch(0.96 0.006 265);
-  --panel-2: oklch(0.935 0.008 265);
-  --ink: oklch(0.24 0.02 265);
-  --muted: oklch(0.42 0.02 265);
-  --faint: oklch(0.52 0.02 265);
-  --rule: oklch(0.88 0.01 265);
+  --bg: #fff;
+  --panel: oklch(0.975 0.004 265);
+  --panel-2: oklch(0.95 0.006 265);
+  --ink: oklch(0.22 0.015 265);
+  --muted: oklch(0.42 0.015 265);
+  --faint: oklch(0.53 0.015 265);
+  --rule: oklch(0.91 0.006 265);
   --accent: oklch(0.57 0.15 55);
   --blue: oklch(0.5 0.15 265);
   --green: oklch(0.5 0.13 145);
   --violet: oklch(0.5 0.16 300);
-  --dial-ring: oklch(0.8 0.012 265);
-  --dial-inner: oklch(0.88 0.008 265);
-  --dial-tick: oklch(0.62 0.02 265);
-  --dial-label: oklch(0.52 0.02 265);
-  --dial-tail: oklch(0.82 0.012 265);
+  --dial-ring: oklch(0.82 0.01 265);
+  --dial-inner: oklch(0.9 0.006 265);
+  --dial-tick: oklch(0.6 0.015 265);
+  --dial-label: oklch(0.5 0.015 265);
+  --dial-tail: oklch(0.78 0.01 265);
 }
 /* The views stage keeps the dark terminal background, so text inside it keeps the dark tokens. */
 :root[data-theme="light"] .stage {
@@ -66,9 +69,9 @@
   border-radius: 12px;
 }
 :root[data-theme="light"] .diagram {
-  --bg: oklch(0.96 0.006 265);
-  --panel: oklch(0.995 0.002 265);
-  --panel-2: oklch(0.97 0.004 265);
+  --bg: oklch(0.975 0.004 265);
+  --panel: #fff;
+  --panel-2: oklch(0.96 0.005 265);
   padding: 16px;
   background: var(--bg);
   border: 1px solid var(--rule);
@@ -84,7 +87,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 16px / 1.7 var(--sans);
+  font: 15px / 1.65 var(--sans);
 }
 a {
   color: var(--accent);
@@ -108,7 +111,7 @@ a {
   border-bottom: 1px solid var(--rule);
 }
 .topbar-in {
-  max-width: 1180px;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 12px max(16px, env(safe-area-inset-left, 0px));
   display: flex;
@@ -188,42 +191,40 @@ a {
 
 /* Docs layout: a table of contents beside the article. */
 .layout {
-  max-width: 1180px;
+  max-width: var(--page);
   margin: 0 auto;
   padding: var(--space-xl) max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px));
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: var(--space-2xl);
+  grid-template-columns: var(--toc) minmax(0, 1fr);
+  gap: var(--space-xl);
 }
 .toc {
   position: sticky;
   top: 88px;
   align-self: start;
-  font-size: 14px;
+  font-size: 13px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 .toc b {
-  font: 600 12px var(--sans);
+  font: 600 11px var(--sans);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--faint);
   margin: 0 0 var(--space-sm);
 }
 .toc a {
-  color: var(--muted);
+  color: var(--faint);
   text-decoration: none;
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 3px 0;
 }
 .toc a:hover {
   color: var(--ink);
-  background: var(--panel);
 }
+/* Color only, so marking the active item never reflows the list. */
 .toc a.on {
   color: var(--ink);
-  background: var(--panel-2);
 }
 @media (max-width: 860px) {
   .layout {
@@ -235,7 +236,7 @@ a {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 2px 16px;
   }
   .toc b {
     width: 100%;
@@ -243,14 +244,19 @@ a {
 }
 article {
   min-width: 0;
+  max-width: var(--content);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xl);
+  gap: var(--space-xl);
 }
 section {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+}
+/* A heading sits closer to its own content than blocks sit to each other. */
+section > h2 + * {
+  margin-top: calc(-1 * var(--space-xs));
 }
 
 /* Type */
@@ -263,19 +269,19 @@ h3 {
   letter-spacing: -0.02em;
 }
 h1 {
-  font-size: clamp(38px, 5.5vw, 64px);
+  font-size: clamp(32px, 4.5vw, 44px);
   line-height: 1;
   font-weight: 800;
   letter-spacing: -0.035em;
 }
 h2 {
-  font-size: 28px;
+  font-size: 22px;
   line-height: 1.15;
   font-weight: 700;
   position: relative;
 }
 h3 {
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -294,12 +300,10 @@ h2 .anchor:focus-visible {
 }
 p {
   margin: 0;
-  max-width: 70ch;
 }
 .lead {
-  font-size: 19px;
+  font-size: 17px;
   color: var(--muted);
-  max-width: 58ch;
 }
 .muted {
   color: var(--muted);
@@ -309,13 +313,14 @@ ul {
   padding-left: 20px;
   display: grid;
   gap: var(--space-sm);
-  max-width: 70ch;
 }
 li::marker {
   color: var(--faint);
 }
 :not(pre) > code {
   font: 0.86em var(--mono);
+  white-space: nowrap;
+  color: var(--accent-ink);
   background: var(--panel-2);
   border: 1px solid var(--rule);
   border-radius: 5px;
@@ -337,6 +342,9 @@ li::marker {
 .dial {
   width: 200px;
   height: 200px;
+}
+.dial-face {
+  fill: var(--panel);
 }
 @media (max-width: 680px) {
   .hero {
@@ -451,7 +459,7 @@ li::marker {
 .pill {
   font: 500 13px var(--mono);
   color: var(--accent);
-  margin-left: auto;
+  margin-left: var(--space-sm);
 }
 .stage {
   background: var(--t-bg);
@@ -465,12 +473,17 @@ li::marker {
 .stage .t-term,
 .stage .t-pane {
   background: transparent;
+  font-size: 12px;
 }
+/* The band row spans the stage, like the real band spans the terminal. */
+.stage .t-term {
+  width: auto;
+}
+/* Notes on the left, the pane on the right where Claude Code opens it. */
 .split {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-lg);
-  align-items: start;
 }
 @media (max-width: 760px) {
   .split {
@@ -480,9 +493,17 @@ li::marker {
 .scroll {
   overflow-x: auto;
 }
+/* Centered beside the taller pane, so the spare height splits evenly above and below. */
 .views-notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-lg);
+  font-size: 14px;
+}
+.views-notes > div {
   display: grid;
-  gap: var(--space-md);
+  gap: var(--space-xs);
 }
 .views-notes p {
   color: var(--muted);
@@ -492,34 +513,28 @@ li::marker {
   font-weight: 600;
 }
 
-/* Commands and keys: a grid of cells. */
+/* Commands and keys: a compact reference table, with row rules and no frame. */
 .keys {
   display: grid;
   grid-template-columns: max-content 1fr;
   margin: 0;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--rule);
 }
 .keys dt,
 .keys dd {
   margin: 0;
-  padding: 12px 18px;
+  padding: 8px 0;
   border-top: 1px solid var(--rule);
 }
-.keys dt:first-of-type,
-.keys dt:first-of-type + dd {
-  border-top: 0;
-}
 .keys dt {
-  color: var(--faint);
+  padding-right: var(--space-lg);
+  color: var(--ink);
   white-space: nowrap;
 }
 .keys dd {
   color: var(--muted);
-}
-.keys code {
-  font: 600 14px var(--mono);
-  color: var(--accent);
 }
 @media (max-width: 560px) {
   .keys {
@@ -527,19 +542,20 @@ li::marker {
   }
   .keys dd {
     border-top: 0;
-    padding-top: 0;
+    padding-top: 2px;
   }
 }
 
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 th,
 td {
   text-align: left;
-  padding: 10px 16px 10px 0;
+  padding: 8px 16px 8px 0;
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
 }
