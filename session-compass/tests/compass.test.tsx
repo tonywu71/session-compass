@@ -74,7 +74,7 @@ test('parseSummary keeps the newest questions of a full list, which the prompt p
   expect(parseSummary('{"title": "Ship", "questions": ["d", "c", "b", "a"]}')?.questions).toEqual(['d', 'c', 'b'])
 })
 
-test('/compass forks once and the band shows the context, the goals, the last turn and each question', async ($, on) => {
+test('/compass forks once and the band shows the context, the goals on one line, the last turn and each question', async ($, on) => {
   let forks = 0
   on('command.register', () => ({ value: { command: 'compass' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -86,25 +86,26 @@ test('/compass forks once and the band shows the context, the goals, the last tu
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   expect(forks).toBe(1)
+  expect(await bandText($, /Swap reader {2}/)).toBe('Swap reader  →  Benchmark throughput')
   for (const text of [
-    'Context',
+    '◎ Context',
     'Lance migration',
-    'Goal',
+    '▸ Goal',
     'Swap reader',
     'Benchmark throughput',
-    'Just did',
+    '✓ Just did',
     'Read parquet reader',
-    'Waiting on you',
+    '? Waiting on you',
     'JSONL fallback: keep / drop',
   ])
-    expect(await bandText($, new RegExp(`^${text}$`))).toBe(text)
+    expect(await bandText($, new RegExp(`^${text.replace('?', '\\?')}$`))).toBe(text)
 })
 
 test('a summary with only a title draws the Context row alone', async ($, on) => {
   on('model.fork', () => ({ value: { isAnswered: true, text: '{"title": "Ship"}', usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   expect(await bandText($, /^Ship$/)).toBe('Ship')
-  expect(await bandText($, /^(Goal|Just did|Waiting on you)$/)).toBe(undefined)
+  expect(await bandText($, /(Goal|Just did|Waiting on you)$/)).toBe(undefined)
 })
 
 // The color of the band's Goal label.
@@ -112,7 +113,7 @@ async function glyphColor($: Engine, on: On): Promise<unknown> {
   on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const color = (await band.find({ type: 'Text', text: /^Goal$/ }))?.props.color
+  const color = (await band.find({ type: 'Text', text: /^▸ Goal$/ }))?.props.color
   await band.unmount()
   return color
 }
@@ -125,16 +126,25 @@ test('the palette setting recolors the band', { options: { palette: 'lagoon' } }
   expect(await glyphColor($, on)).toBe('planMode')
 })
 
-const ROLE_OPTIONS = { accentColor: '#000001', nextColor: '#000002', waitingColor: '#000003', doneColor: '#000005' }
+const ROLE_OPTIONS = {
+  accentColor: '#000001',
+  nextColor: '#000002',
+  waitingColor: '#000003',
+  doneColor: '#000004',
+  workingColor: '#000005',
+}
 test('each color setting recolors its own role', { options: ROLE_OPTIONS }, async ($, on) => {
   let text: string = REPLY
   on('model.fork', () => ({ value: { isAnswered: true, text, usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   const colors = []
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  for (const role of [/^Goal$/, /^Benchmark throughput$/, /^Waiting on you$/, /^Just did$/])
+  for (const role of [/^▸ Goal$/, /^Benchmark throughput$/, /^\? Waiting on you$/, /^✓ Just did$/])
     colors.push((await band.find({ type: 'Text', text: role }))?.props.color)
   await band.unmount()
+  const working = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true }, surface: 'terminal' })
+  colors.push((await working.find({ type: 'Text', text: /^✻$/ }))?.props.color)
+  await working.unmount()
   expect(colors).toEqual(Object.values(ROLE_OPTIONS))
   text = '{"title": "Docs", "isDone": true}'
   await $.command.run(COMMAND)

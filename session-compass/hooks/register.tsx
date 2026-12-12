@@ -4,17 +4,17 @@ import { atom, read, update } from 'claude-code'
 import type { Summary } from '../types'
 
 // Theme colors, so each palette follows the person's light or dark theme.
-type Colors = { accent: string; done: string; waiting: string; next: string }
-const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', next: 'suggestion' }
+type Colors = { accent: string; done: string; waiting: string; next: string; working: string }
+const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', next: 'suggestion', working: 'claude' }
 const PALETTES: Record<string, Colors> = {
   ember: EMBER,
-  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', next: 'planMode' },
-  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', next: 'suggestion' },
-  dusk: { accent: 'merged', done: 'success', waiting: 'warning', next: 'suggestion' },
-  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', next: 'inactive' },
+  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', next: 'planMode', working: 'suggestion' },
+  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', next: 'suggestion', working: 'planMode' },
+  dusk: { accent: 'merged', done: 'success', waiting: 'warning', next: 'suggestion', working: 'merged' },
+  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', next: 'inactive', working: 'inactive' },
 }
-// Wide enough for the longest label, "Waiting on you", and a space.
-const LABEL_COLUMNS = 16
+// Wide enough for the longest label, "? Waiting on you", and two spaces.
+const LABEL_COLUMNS = 18
 
 const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-6' })
 // Main-loop turns started from a prompt, how many of them had ended with an answer when the
@@ -132,12 +132,12 @@ export function parseSummary(text: string): Summary | null {
 
 type Ui = ReturnType<EngineInterface['ui']['resolve']>
 // One label and its items, one row each: the label on the first row only, and wrapped lines keep the indent.
-function _group(ui: Ui, label: string, color: string, items: RenderChildren[]): RenderChildren {
-  const { Box, Text } = ui
+function _group(ui: Ui, label: RenderChildren, items: RenderChildren[]): RenderChildren {
+  const { Box } = ui
   return items.map((item, index) => (
     <Box>
       <Box width={LABEL_COLUMNS} flexShrink={0}>
-        {index === 0 && <Text color={color}>{label}</Text>}
+        {index === 0 && label}
       </Box>
       <Box flexGrow={1} flexShrink={1}>
         {item}
@@ -204,11 +204,18 @@ export const register: Register = (on, options) => {
     const { Box, Text } = ui
     // A finished session followed by a prompt no summary has covered yet is old news.
     const isAwaiting = value.isDone && (await read($, prompts)) > (await read($, coveredPrompts))
-    let goals: RenderChildren[] = value.goals.map((goal, index) =>
-      index === 0 ? <Text bold>{goal}</Text> : <Text color={colors.next}>{goal}</Text>,
-    )
+    const [goal, nextGoal] = value.goals
+    let goalRow: RenderChildren[] = []
+    if (goal !== undefined)
+      goalRow = [
+        <Text>
+          <Text bold>{goal}</Text>
+          {nextGoal !== undefined && <Text dimColor>{'  →  '}</Text>}
+          {nextGoal !== undefined && <Text color={colors.next}>{nextGoal}</Text>}
+        </Text>,
+      ]
     if (value.isDone)
-      goals = [
+      goalRow = [
         isAwaiting ? (
           <Text bold>New request</Text>
         ) : (
@@ -217,15 +224,23 @@ export const register: Register = (on, options) => {
           </Text>
         ),
       ]
+    const context = e.props.isWorking ? (
+      <Text>
+        <Text color={colors.working}>✻</Text>
+        <Text dimColor> Context</Text>
+      </Text>
+    ) : (
+      <Text dimColor>◎ Context</Text>
+    )
     return (
       <Box flexDirection="column">
-        {_group(ui, 'Context', 'inactive', [<Text>{value.title}</Text>])}
-        {_group(ui, 'Goal', colors.accent, goals)}
-        {value.lastTurn !== '' && _group(ui, 'Just did', colors.done, [<Text>{value.lastTurn}</Text>])}
+        {_group(ui, context, [<Text>{value.title}</Text>])}
+        {_group(ui, <Text color={colors.accent}>▸ Goal</Text>, goalRow)}
+        {value.lastTurn !== '' &&
+          _group(ui, <Text color={colors.done}>✓ Just did</Text>, [<Text>{value.lastTurn}</Text>])}
         {_group(
           ui,
-          'Waiting on you',
-          colors.waiting,
+          <Text color={colors.waiting}>? Waiting on you</Text>,
           value.questions.map((question) => <Text>{question}</Text>),
         )}
       </Box>
