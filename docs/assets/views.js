@@ -14,7 +14,7 @@
     if (awaiting)
       first = `${glyph} ${sp('t-b', 'New request')}  ${sp('t-d', '·  updates when a turn answers')}  ${title}`
     else if (s.isDone) first = `${sp('t-done t-b', '✓ Objective met')}  ${title}`
-    else if (s.now) first = `${glyph} ${sp('t-b', esc(s.now))}  ${sp('t-d', '·')}  ${title}`
+    else if (s.now) first = `${glyph} ${sp('t-d', 'Now:')} ${sp('t-b', esc(s.now))}  ${sp('t-d', '·')}  ${title}`
     const questions = s.questions.map((question) => hang(sp('t-waiting t-b', '?'), esc(question)))
     return `<div class="t-nowrap">${first}</div>${questions.join('')}`
   }

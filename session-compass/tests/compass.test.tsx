@@ -77,7 +77,7 @@ test('/compass forks once and the band shows the step, the title and each questi
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   expect(forks).toBe(1)
-  expect(await bandText($, /Swap reader/)).toBe('◎ Swap reader  ·  Lance migration')
+  expect(await bandText($, /Swap reader/)).toBe('◎ Now: Swap reader  ·  Lance migration')
   expect(await bandText($, /JSONL fallback/)).toBe('JSONL fallback: keep / drop')
 })
 

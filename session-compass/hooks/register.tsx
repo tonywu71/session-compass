@@ -223,7 +223,8 @@ export const register: Register = (on, options) => {
           )}
           {hasCurrentStep && (
             <Text>
-              {glyph} <Text bold>{value.now}</Text>
+              {glyph} <Text dimColor>Now: </Text>
+              <Text bold>{value.now}</Text>
             </Text>
           )}
           <Text dimColor>
