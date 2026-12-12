@@ -62,6 +62,14 @@ test('parseSummary keeps valid JSON and drops garbage', () => {
   expect(parseSummary('{"title": "Ship", "isDone": "yes"}')?.isDone).toBe(false)
 })
 
+test('parseSummary drops blank questions before it cuts the list', () => {
+  expect(parseSummary('{"title": "Ship", "questions": ["", "  ", "c", "b", "a", "z"]}')?.questions).toEqual([
+    'c',
+    'b',
+    'a',
+  ])
+})
+
 test('parseSummary keeps the newest questions of a full list, which the prompt puts first', () => {
   expect(parseSummary('{"title": "Ship", "questions": ["d", "c", "b", "a"]}')?.questions).toEqual(['d', 'c', 'b'])
 })
@@ -183,12 +191,14 @@ test('a turn that ends during a fork queues one more run and the waiting caller 
 })
 
 test('a met objective shows "New request" from a new turn until an answered turn is summarized', async ($, on) => {
+  // A done summary that still names steps must not draw them.
+  const done = '{"title": "Docs", "now": "Write docs", "next": "Publish", "isDone": true}'
   let forks = 0
   on('command.register', () => ({ value: { command: 'compass' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('model.fork', () => {
     forks += 1
-    return { value: { isAnswered: true, text: '{"title": "Docs", "isDone": true}', usage: USAGE } } as const
+    return { value: { isAnswered: true, text: done, usage: USAGE } } as const
   })
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', () => ({ text: '' }))
@@ -196,11 +206,13 @@ test('a met objective shows "New request" from a new turn until an answered turn
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   const state = () => bandText($, /✓ Done|New request/)
-  expect(await state()).toContain('✓ Done')
+  expect(await state()).toBe('✓ Done  ·  Docs')
+  expect(await bandText($, /^Next: /)).toBe(undefined)
 
   // The new request's turn dies on an API error: no summary covers it, even after a manual refresh.
   await $.turn.start({ text: 'now rename the command', turnId: 'a' })
-  expect(await state()).toContain('New request')
+  expect(await state()).toBe('◎ New request  ·  Docs')
+  expect(await bandText($, /^Next: /)).toBe(undefined)
   await $.turn.complete({ ...TURN_END, reason: 'error', turnId: 'a' })
   await $.command.run(COMMAND)
   expect(await state()).toContain('New request')

@@ -52,8 +52,9 @@ function _strings(value: unknown, limit: number): string[] {
   if (!Array.isArray(value)) return []
   return value
     .filter((item): item is string => typeof item === 'string')
-    .slice(0, limit)
     .map(_text)
+    .filter((item) => item !== '')
+    .slice(0, limit)
 }
 
 async function _forkOnce($: EngineInterface): Promise<void> {
@@ -154,12 +155,6 @@ function _colors(options: PluginOptions): Colors {
   return colors
 }
 
-// A met objective followed by a prompt no summary has covered yet is old news.
-async function _isAwaiting($: EngineInterface, isDone: boolean): Promise<boolean> {
-  if (!isDone) return false
-  return (await read($, prompts)) > (await read($, coveredPrompts))
-}
-
 export const register: Register = (on, options) => {
   const colors = _colors(options)
   on('session.start', async ($, e, next) => {
@@ -199,7 +194,8 @@ export const register: Register = (on, options) => {
     return { text: 'Asked Claude for a new summary. The band keeps the old one if the reply is not valid.' }
   })
 
-  // Band: one row led by the current step, with the title cut first, then the next step and one block per open question.
+  // Band: a first row with the current step and then the title, so truncation cuts the title first. Below it,
+  // a Next row and one row per open question, each wrapping with a hanging indent.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const value = await read($, summary)
     if (e.props.hasSurvey || value === null) return next(e)
@@ -212,7 +208,8 @@ export const register: Register = (on, options) => {
         ◎
       </Text>
     )
-    const isAwaiting = await _isAwaiting($, value.isDone)
+    // A met objective followed by a prompt no summary has covered yet is old news.
+    const isAwaiting = value.isDone && (await read($, prompts)) > (await read($, coveredPrompts))
     const hasCurrentStep = !value.isDone && value.now !== ''
     return (
       <Box flexDirection="column">
