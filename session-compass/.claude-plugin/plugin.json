@@ -1,6 +1,6 @@
 {
   "name": "session-compass",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Keeps the session's context, current goals, last step and your open questions in view, in a band above the prompt",
   "author": { "name": "Tony Wu" },
   "homepage": "https://tonywu71.github.io/session-compass/",
