@@ -55,11 +55,10 @@
       <table>
         <thead><tr><th>Setting</th><th>Colors</th></tr></thead>
         <tbody>
-          <tr><td><strong>Accent color</strong></td><td>The band's <code>◎</code></td></tr>
-          <tr><td><strong>Done color</strong></td><td>The <code>✓ Done</code> row</td></tr>
-          <tr><td><strong>Waiting color</strong></td><td>The <code>?</code> marks of the questions waiting on you</td></tr>
-          <tr><td><strong>Next color</strong></td><td>The <code>▸ Next:</code> row</td></tr>
-          <tr><td><strong>Working color</strong></td><td>The <code>✻</code> while Claude works</td></tr>
+          <tr><td><strong>Accent color</strong></td><td>The <code>Goal</code> label</td></tr>
+          <tr><td><strong>Done color</strong></td><td>The <code>Just did</code> label and <code>✓ Done</code></td></tr>
+          <tr><td><strong>Waiting color</strong></td><td>The <code>Waiting on you</code> label</td></tr>
+          <tr><td><strong>Next color</strong></td><td>The goal after the current one</td></tr>
         </tbody>
       </table>
       <p>A value is either a Claude Code theme color, such as <code>claude</code>, <code>suggestion</code>, <code>planMode</code>, <code>success</code>, <code>warning</code> or <code>merged</code>, or a raw color such as <code>#ff8800</code>. Theme colors follow your light or dark theme. Raw colors stay the same in both.</p>
@@ -76,18 +75,18 @@ const C = window.Compass;
 // The same roles as the mod's PALETTES in session-compass/hooks/register.tsx, by Claude Code theme color.
 const PALETTES = [
   { id: 'ember', name: 'Ember', note: 'The default. Claude Code orange, with blue for what comes next.',
-    roles: { Accent: 'claude', Done: 'success', Waiting: 'warning', Next: 'suggestion', Working: 'claude' } },
+    roles: { Accent: 'claude', Done: 'success', Waiting: 'warning', Next: 'suggestion' } },
   { id: 'harbor', name: 'Harbor', note: 'A blue accent, with teal for what comes next.',
-    roles: { Accent: 'suggestion', Done: 'success', Waiting: 'warning', Next: 'planMode', Working: 'suggestion' } },
+    roles: { Accent: 'suggestion', Done: 'success', Waiting: 'warning', Next: 'planMode' } },
   { id: 'lagoon', name: 'Lagoon', note: 'A teal accent. Orange marks what waits on you, and blue what comes next.',
-    roles: { Accent: 'planMode', Done: 'success', Waiting: 'claude', Next: 'suggestion', Working: 'planMode' } },
+    roles: { Accent: 'planMode', Done: 'success', Waiting: 'claude', Next: 'suggestion' } },
   { id: 'dusk', name: 'Dusk', note: 'A purple accent, with blue for what comes next.',
-    roles: { Accent: 'merged', Done: 'success', Waiting: 'warning', Next: 'suggestion', Working: 'merged' } },
+    roles: { Accent: 'merged', Done: 'success', Waiting: 'warning', Next: 'suggestion' } },
   { id: 'quiet', name: 'Quiet', note: 'Plain text and grey. Only questions waiting on you get a color.',
-    roles: { Accent: 'text', Done: 'inactive', Waiting: 'warning', Next: 'inactive', Working: 'inactive' } },
+    roles: { Accent: 'text', Done: 'inactive', Waiting: 'warning', Next: 'inactive' } },
 ];
-const ROLE_VARS = { Accent: '--t-accent', Done: '--t-done', Waiting: '--t-waiting', Next: '--t-next', Working: '--t-working' };
-const SAMPLE = { title: 'Uploader retries', now: 'Add backoff with jitter', next: 'Test with a flaky S3 mock', questions: ['Max retries: 3 / 5'], isDone: false };
+const ROLE_VARS = { Accent: '--t-accent', Done: '--t-done', Waiting: '--t-waiting', Next: '--t-next' };
+const SAMPLE = { title: 'Uploader retries', goals: ['Add backoff with jitter', 'Test with a flaky S3 mock'], lastTurn: 'Wrapped put_object in a retry', questions: ['Max retries: 3 / 5'], isDone: false };
 
 const $ = (id) => document.getElementById(id);
 const swatches = (roles) => Object.keys(roles).map((role) => `<span class="sw" style="background: var(${ROLE_VARS[role]})"></span>`).join('');

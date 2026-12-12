@@ -4,17 +4,19 @@
   const esc = (text) =>
     String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
   const sp = (cls, text) => `<span class="${cls}">${text}</span>`
-  const hang = (glyph, body) => `<div class="t-hang"><span>${glyph}</span><span>${body}</span></div>`
+  // One label and its items, one row each, with the label on the first row only.
+  const group = (label, cls, items) =>
+    items.map((item, i) => `<div class="t-group">${sp(cls, i === 0 ? label : '')}<span>${item}</span></div>`).join('')
 
   function band(s) {
-    const title = sp('t-d', esc(s.title))
-    let first = title
-    if (s.isDone) first = `${sp('t-done t-b', '✓ Done')}  ${sp('t-d', '·')}  ${title}`
-    else if (s.now)
-      first = `${sp('t-accent t-b', '◎')} ${sp('t-d', 'Now:')} ${sp('t-b', esc(s.now))}  ${sp('t-d', '·')}  ${title}`
-    const next = !s.isDone && s.now && s.next ? hang(sp('t-next', '▸'), sp('t-next', `Next: ${esc(s.next)}`)) : ''
-    const questions = s.questions.map((question) => hang(sp('t-waiting t-b', '?'), esc(question)))
-    return `<div class="t-nowrap">${first}</div>${next}${questions.join('')}`
+    let goals = s.goals.map((goal, i) => sp(i === 0 ? 't-b' : 't-next', esc(goal)))
+    if (s.isDone) goals = [sp('t-done t-b', '✓ Done')]
+    return (
+      group('Context', 't-d', [esc(s.title)]) +
+      group('Goal', 't-accent', goals) +
+      group('Just did', 't-done', s.lastTurn ? [esc(s.lastTurn)] : []) +
+      group('Waiting on you', 't-waiting', s.questions.map(esc))
+    )
   }
 
   window.Compass = { band, esc }

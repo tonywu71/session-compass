@@ -78,7 +78,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
         <div class="views-notes">
           <div>
             <h3>Band above the prompt</h3>
-            <p><strong>Always on.</strong> The first row is the current step, then the session title, which a narrow terminal cuts first. The ◎ turns to ✻ while Claude works. A blue <code>▸ Next:</code> row shows the step after it, when Claude can tell. Each question waiting on you gets a row of its own, marked <code>?</code>, with the answers you can give after a colon.</p>
+            <p><strong>Always on.</strong> Four labels, each on the first row of its group. <code>Context</code> is what the session is about. <code>Goal</code> is what it works toward now: the goal in progress in bold, then the one after it. <code>Just did</code> is what the last turn did. <code>Waiting on you</code> lists each open question, with the answers you can give after a colon. A group with nothing to show is left out.</p>
           </div>
         </div>
         <div class="scroll"><div class="t-term" id="term"></div></div>
@@ -95,7 +95,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
 
     <section id="colors">
       <h2>Color palettes</h2>
-      <p>Open <code>/config</code>, find Session Compass, and pick a <strong>Color palette</strong>: <code>ember</code> (orange, the default), <code>harbor</code> (blue), <code>lagoon</code> (teal), <code>dusk</code> (purple) or <code>quiet</code> (grey). To make your own, set any of the five color settings, such as <strong>Done color</strong>. Each one replaces one color of the palette. Changes apply right away.</p>
+      <p>Open <code>/config</code>, find Session Compass, and pick a <strong>Color palette</strong>: <code>ember</code> (orange, the default), <code>harbor</code> (blue), <code>lagoon</code> (teal), <code>dusk</code> (purple) or <code>quiet</code> (grey). To make your own, set any of the four color settings, such as <strong>Done color</strong>. Each one replaces one color of the palette. Changes apply right away.</p>
       <p><a href="gallery.html">See every palette in the Gallery →</a></p>
     </section>
 
@@ -118,6 +118,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
 <script>
 const C = window.Compass;
 const STEPS = ['Find the S3 upload call sites', 'Wrap put_object in a retry', 'Add backoff with jitter', 'Test with a flaky S3 mock', 'Document the retry policy'];
+const DID = ['Found the S3 upload call sites', 'Wrapped put_object in a retry', 'Added backoff with jitter', 'Tested with a flaky S3 mock', 'Documented the retry policy'];
 const FIRST_TURN = 2;
 const START = () => ({ step: 2 });
 let S = START();
@@ -127,7 +128,7 @@ const $ = id => document.getElementById(id);
 function summary() {
   return {
     title: 'Uploader retries', turn: FIRST_TURN + S.step,
-    now: STEPS[S.step] ?? '', next: STEPS[S.step + 1] ?? '', isDone: S.step === STEPS.length,
+    goals: STEPS.slice(S.step, S.step + 2), lastTurn: DID[S.step - 1] ?? '', isDone: S.step === STEPS.length,
     questions: S.step < 4 ? ['Max retries: 3 / 5'] : [],
   };
 }
