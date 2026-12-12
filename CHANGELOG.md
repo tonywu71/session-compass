@@ -2,6 +2,12 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] - 2026-12-12
+
+### Changed
+
+- When the `? Waiting on you` row has 2 or more questions, each one starts with a `•`, so a question that wraps still reads as one item. A single question has no bullet.
+
 ## [0.4.1] - 2026-12-12
 
 ### Changed
