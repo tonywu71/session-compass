@@ -2,6 +2,22 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-12
+
+### Changed
+
+- The band is now the whole mod. It has four labeled rows: `◎ Context` (what the session is about), `▸ Goal` (the goal in progress, then an arrow and the one after it), `✓ Just did` (what the last turn did) and `? Waiting on you` (each open question). A row with nothing to show is left out. The `◎` turns to `✻` while Claude works.
+- Goals are written verb first, with no articles, in at most 6 words. A question is its topic, then the answers you can give, such as `Max retries: 3 / 5`.
+- `/compass` writes a new summary. `/compass refresh` does the same.
+- Finished work reads `✓ Done` in the `Goal` row, and a new prompt after it reads `New request`.
+- The color settings follow the labels: **Accent color** colors `▸ Goal`, **Done color** colors `✓ Just did` and `✓ Done`, **Waiting color** colors `? Waiting on you`, **Next color** colors the goal after the current one (blue in the default palette), and **Working color** colors the `✻`.
+- The summary has five fields: `title`, `goals`, `lastTurn`, `questions` and `isDone`. The reply is shorter, so each turn's extra model call costs less.
+
+### Removed
+
+- The side pane, the band's `[Details]` button and the keys `p`, `d`, `l` and `a`.
+- The objective heading, the progress bar, the done count, and the DONE, DECIDED and LATER folds.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

@@ -1,25 +1,15 @@
-export type StepStatus = 'done' | 'doing' | 'todo'
-export type Step = { text: string; status: StepStatus }
 export type Summary = {
   title: string
-  objective: string
-  steps: Step[]
-  decisions: string[]
-  questions: string[]
-  parked: string[]
+  goals: string[]
   lastTurn: string
-}
-export type Sections = {
-  done: boolean
-  decisions: boolean
-  parked: boolean
+  questions: string[]
+  isDone: boolean
 }
 
 declare module 'claude-code' {
   interface PluginState {
     'session-compass': {
       summary: Shaped<Summary | null>
-      sections: Shaped<Sections>
       prompts: number
       answeredPrompts: number
       coveredPrompts: number

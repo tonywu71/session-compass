@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Session Compass</title>
-<meta name="description" content="A Claude Code mod that keeps the session objective in view. It shows a band above the prompt and a side pane.">
+<meta name="description" content="A Claude Code mod that keeps the current step, the next one and your open questions in view, in a band above the prompt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="assets/compass.css">
@@ -26,7 +26,7 @@
     <b>On this page</b>
     <a href="#top">Introduction</a>
     <a href="#install">Install</a>
-    <a href="#views">Views</a>
+    <a href="#views">The band</a>
     <a href="#commands">Commands</a>
     <a href="#colors">Color palettes</a>
     <a href="#limits">Limitations</a>
@@ -37,7 +37,7 @@
       <div class="hero">
         <div class="hero-text">
           <h1>Session Compass</h1>
-          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown above the prompt and in a side pane.</p>
+          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown in a band above the prompt.</p>
         </div>
         <svg class="dial" viewBox="0 0 240 240" fill="none" aria-hidden="true">
           <circle class="dial-face" cx="120" cy="120" r="112"/>
@@ -47,15 +47,12 @@
           <g stroke="var(--dial-label)" stroke-width="1.5"><path d="M224.5 120h-14M120 224.5v-14M15.5 120h14"/></g>
           <path d="M120 15.5v14" stroke="var(--accent)" stroke-width="2"/>
           <circle cx="120" cy="120" r="91" stroke="var(--dial-inner)" stroke-width="0.75"/>
-          <g fill="var(--dial-label)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" letter-spacing="1.4" text-anchor="middle" dominant-baseline="central"><text x="120.7" y="42">NOW</text><text x="120.7" y="198">DONE</text><text x="194.7" y="120">NEXT</text><text x="46.7" y="120">ASK</text></g>
+          <g fill="var(--dial-label)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" letter-spacing="1.4" text-anchor="middle" dominant-baseline="central"><text x="120.7" y="42">NOW</text><text x="120.7" y="198">ASK</text></g>
           <circle cx="120" cy="120" r="62" stroke="var(--dial-inner)" stroke-width="0.75" stroke-dasharray="1 3"/>
           <g id="needle"><path d="M113 120 L120 46 L127 120 Z" fill="var(--accent)"/><path d="M113 120 L120 194 L127 120 Z" fill="var(--dial-tail)"/></g>
           <circle cx="120" cy="120" r="5" fill="var(--ink)"/>
         </svg>
       </div>
-      <video class="demo" src="assets/demo.mp4" poster="assets/demo.gif" width="1200" height="680" muted loop playsinline controls aria-label="A Claude Code session that highlights the band above the prompt and the side pane that /compass opens.">
-        <img src="assets/demo.gif" alt="A Claude Code session that highlights the band above the prompt and the side pane that /compass opens." width="1200" height="680">
-      </video>
     </section>
 
     <section id="install">
@@ -69,8 +66,8 @@ claude plugin install session-compass@tonywu71-mods</pre>
     </section>
 
     <section id="views">
-      <h2>Views</h2>
-      <p>Drawn with the mod's own layout rules. Step through the turns, and click a fold to open it.</p>
+      <h2>The band</h2>
+      <p>Drawn with the mod's own layout rules. Step through the turns.</p>
       <div class="controls">
         <button class="btn" data-act="prev">← Previous turn</button>
         <button class="btn" data-act="next">Next turn →</button>
@@ -78,18 +75,11 @@ claude plugin install session-compass@tonywu71-mods</pre>
         <span class="pill" id="turn-label"></span>
       </div>
       <div class="stage">
-        <div class="split">
-          <div class="views-notes">
-            <div>
-              <h3>Side pane</h3>
-              <p><strong>Opens with <code>/compass</code> or the band's <code>[Details]</code> button.</strong> The current step, the next one and your open questions come first. Finished steps, decisions and tasks for later fold away.</p>
-            </div>
-            <div>
-              <h3>Band above the prompt</h3>
-              <p><strong>Always on, one row.</strong> The current step comes first, so a narrow terminal cuts the title instead. The ◎ turns to ✻ while Claude works.</p>
-            </div>
+        <div class="views-notes">
+          <div>
+            <h3>Band above the prompt</h3>
+            <p><strong>Always on.</strong> Four labeled rows, each with its own mark. <code>◎ Context</code> is what the session is about, and the ◎ turns to ✻ while Claude works. <code>▸ Goal</code> is one line: the goal in progress in bold, then an arrow and the goal after it. <code>✓ Just did</code> is what the last turn did. <code>? Waiting on you</code> lists each open question, with the answers you can give after a colon. A row with nothing to show is left out.</p>
           </div>
-          <div class="scroll"><div class="t-pane" id="pane"></div></div>
         </div>
         <div class="scroll"><div class="t-term" id="term"></div></div>
       </div>
@@ -98,12 +88,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
     <section id="commands">
       <h2>Commands</h2>
       <dl class="keys">
-        <dt><code>/compass</code></dt><dd>Opens the side pane. Instant: no model call.</dd>
-        <dt><code>/compass refresh</code></dt><dd>Opens the pane and writes a new summary, which replaces the old one when it lands. Use it when the summary looks wrong.</dd>
-        <dt><code>ctrl+x tab</code> then <code>enter</code></dt><dd>Opens the pane from the prompt by pressing the band's <code>[Details]</code> button.</dd>
-        <dt><code>p</code> <code>d</code> <code>l</code></dt><dd>In the pane, folds finished steps, decisions or tasks for later.</dd>
-        <dt><code>a</code></dt><dd>In the pane, folds or unfolds all of them.</dd>
-        <dt><code>ctrl+x tab</code> / <code>esc</code></dt><dd>Moves the focus between the band and the pane, or back to the prompt.</dd>
+        <dt><code>/compass</code></dt><dd>Writes a new summary, which replaces the old one when it lands. Use it when the summary looks wrong.</dd>
         <dt><code>/config</code></dt><dd>Sets the color palette and single colors. See <a href="#colors">Color palettes</a>.</dd>
       </dl>
     </section>
@@ -117,9 +102,9 @@ claude plugin install session-compass@tonywu71-mods</pre>
     <section id="limits">
       <h2>Limitations</h2>
       <ul>
-        <li>One extra model call per turn, read from the warm prompt cache, with a reply of about 200 tokens.</li>
-        <li>Claude can misread the session. Run <code>/compass refresh</code> if the summary looks wrong.</li>
-        <li>Draws in the terminal and the Desktop app. VS Code shows only the pane. <code>claude -p</code> and cloud sessions show nothing.</li>
+        <li>One extra model call per turn, read from the warm prompt cache, with a reply under 100 tokens.</li>
+        <li>Claude can misread the session. Run <code>/compass</code> if the summary looks wrong.</li>
+        <li>Draws in the terminal and the Desktop app. VS Code, <code>claude -p</code> and cloud sessions show nothing.</li>
       </ul>
     </section>
 
@@ -133,27 +118,22 @@ claude plugin install session-compass@tonywu71-mods</pre>
 <script>
 const C = window.Compass;
 const STEPS = ['Find the S3 upload call sites', 'Wrap put_object in a retry', 'Add backoff with jitter', 'Test with a flaky S3 mock', 'Document the retry policy'];
-const LAST = ['Read the uploader module.', 'Found two call sites in uploader/s3.py.', 'Wrapped put_object in a retry loop.', 'Added exponential backoff with full jitter.', 'Flaky mock passes 50 runs in a row.', 'README explains the retry policy.'];
+const DID = ['Found the S3 upload call sites', 'Wrapped put_object in a retry', 'Added backoff with jitter', 'Tested with a flaky S3 mock', 'Documented the retry policy'];
 const FIRST_TURN = 2;
-const DECISIONS = ['Use tenacity, already a dependency', 'Retry only on 5xx and timeouts'];
-const START = () => ({ step: 2, open: { done: true, decisions: true, parked: true } });
+const START = () => ({ step: 2 });
 let S = START();
 const $ = id => document.getElementById(id);
 
-// The question about retries is answered at step 4, so it moves to the decisions.
+// The question about retries is answered at step 4.
 function summary() {
   return {
-    title: 'Uploader retries', turn: FIRST_TURN + S.step, lastTurn: LAST[S.step],
-    steps: STEPS.map((text, i) => ({ text, status: i < S.step ? 'done' : i === S.step ? 'doing' : 'todo' })),
-    decisions: S.step >= 4 ? [...DECISIONS, 'Cap retries at 5'] : DECISIONS,
-    questions: S.step < 4 ? ['Max retries: 3 or 5?'] : [],
-    parked: ['Log upload metrics'],
+    title: 'Uploader retries', turn: FIRST_TURN + S.step,
+    goals: STEPS.slice(S.step, S.step + 2), lastTurn: DID[S.step - 1] ?? '', isDone: S.step === STEPS.length,
+    questions: S.step < 4 ? ['Max retries: 3 / 5'] : [],
   };
 }
 function render() {
   const s = summary();
-  $('pane').style.setProperty('--cols', 38);
-  $('pane').innerHTML = C.pane(s, { cols: 38, open: S.open, act: 'fold-' });
   $('term').innerHTML = C.band(s) + '<div class="t-prompt">❯</div>';
   $('turn-label').textContent = S.step === STEPS.length ? `turn ${s.turn}, objective met` : `turn ${s.turn}, step ${S.step + 1} of ${STEPS.length}`;
   const prev = document.querySelector('[data-act="prev"]'), next = document.querySelector('[data-act="next"]');
@@ -171,15 +151,9 @@ document.addEventListener('click', e => {
   if (a === 'next') S.step = Math.min(S.step + 1, STEPS.length);
   else if (a === 'prev') S.step = Math.max(S.step - 1, 0);
   else if (a === 'reset') S = START();
-  else if (a === 'fold-all') { const open = !Object.values(S.open).every(Boolean); S.open = { done: open, decisions: open, parked: open }; }
-  else if (a.startsWith('fold-')) { const k = a.slice(5); S.open[k] = !S.open[k]; }
   render();
-  // render() redraws the pane, so put the focus back on the fold button that was pressed.
-  if (a.startsWith('fold-')) document.querySelector(`[data-act="${a}"]`)?.focus();
 });
 render();
-
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('.demo').play().catch(() => {});
 
 // The needle swings in on load, sways a little, and leans toward the mouse.
 (function () {
