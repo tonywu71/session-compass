@@ -15,11 +15,12 @@
 
 </div>
 
-<img src="docs/assets/readme-band.webp" alt="The band above the prompt: the current step, the session title, and one question waiting below them." width="100%">
+<img src="docs/assets/readme-band.webp" alt="The band above the prompt: the current step and the session title, then the next step, then one question waiting." width="100%">
 
 Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in a band above the prompt:
 
-- **The first row:** `◎ Now: <current step> · <session title>`. The step comes first, so a narrow terminal cuts the title instead. The `◎` turns to `✻` while Claude works, and the row reads `✓ Objective met` once the session's goal is reached.
+- **The first row:** `◎ Now: <current step> · <session title>`. The step comes first, so a narrow terminal cuts the title instead. The `◎` turns to `✻` while Claude works, and the row reads `✓ Done` once the session's goal is reached.
+- **The next step:** a blue `▸ Next:` row, when Claude can tell what follows.
 - **One row per open question:** each question waiting for you, marked `?`, written as its topic and the answers you can give: `? Max retries: 3 / 5`.
 
 ## Install

@@ -6,16 +6,17 @@ All notable changes to Session Compass are listed here. The format follows [Keep
 
 ### Changed
 
-- The band is now the whole mod. Its first row reads `◎ Now: <current step> · <session title>`, and each open question gets its own row below it.
+- The band is now the whole mod. Its first row reads `◎ Now: <current step> · <session title>`. A `▸ Next:` row shows the step after it, and each open question gets its own row.
 - Steps are written verb first, with no articles, in at most 6 words. A question is its topic, then the answers you can give, such as `? Max retries: 3 / 5`.
 - `/compass` writes a new summary. `/compass refresh` does the same.
-- The summary has four fields: `title`, `now`, `questions` and `isDone`. The reply is shorter, so each turn's extra model call costs less.
+- A met objective reads `✓ Done`, and a new prompt after it reads `New request`.
+- **Next color** now colors the `▸ Next:` row, and the default palette's is blue.
+- The summary has five fields: `title`, `now`, `next`, `questions` and `isDone`. The reply is shorter, so each turn's extra model call costs less.
 
 ### Removed
 
 - The side pane, the band's `[Details]` button and the keys `p`, `d`, `l` and `a`.
-- The objective heading, the progress bar, the done count, NEXT, the last-turn line, and the DONE, DECIDED and LATER folds.
-- The **Next color** setting, which colored only removed sections.
+- The objective heading, the progress bar, the done count, the last-turn line, and the DONE, DECIDED and LATER folds.
 
 ## [0.3.0] - 2026-11-30
 

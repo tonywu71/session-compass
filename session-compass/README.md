@@ -1,6 +1,6 @@
 # Session Compass
 
-A Claude Code mod that keeps the session's objective in view. After each turn, it asks Claude for a short summary of the session. It shows the current step and your open questions in a band above the prompt.
+A Claude Code mod that keeps the session's objective in view. After each turn, it asks Claude for a short summary of the session. It shows the current step, the next one and your open questions in a band above the prompt.
 
 ```text
 /plugin install session-compass --marketplace tonywu71/session-compass

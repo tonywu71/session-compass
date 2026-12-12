@@ -161,6 +161,7 @@
 <pre data-lang="json" data-label="summary.json">{
   "title": "Uploader retries",
   "now": "Add backoff with jitter",
+  "next": "Test with a flaky S3 mock",
   "questions": ["Max retries: 3 / 5"],
   "isDone": false
 }</pre>
@@ -169,8 +170,9 @@
         <tbody>
           <tr><td><code>title</code></td><td>2 to 4 words</td><td>The end of the band's first row</td></tr>
           <tr><td><code>now</code></td><td>Up to 6 words, verb first</td><td>The step after <code>Now:</code></td></tr>
+          <tr><td><code>next</code></td><td>Up to 6 words, or empty</td><td>The <code>▸ Next:</code> row</td></tr>
           <tr><td><code>questions</code></td><td>Up to 3, each a topic and its answers</td><td>One <code>?</code> row each, under the first row</td></tr>
-          <tr><td><code>isDone</code></td><td>true or false</td><td><code>✓ Objective met</code> in place of the step</td></tr>
+          <tr><td><code>isDone</code></td><td>true or false</td><td><code>✓ Done</code> in place of the step</td></tr>
         </tbody>
       </table>
     </section>
@@ -211,8 +213,8 @@ const STAGES = [
   ['turn.complete', 'Turn ends', 'Claude finishes a turn on the main loop with an answer. The hook lets the turn complete first, then starts a summary.', '', ''],
   ['$.model.fork', 'Fork', 'The mod asks one question, with no tools, over the session\'s own transcript. The fork reuses the prompt cache, so the long transcript is mostly a cache read. The turn\'s final reply goes in the prompt, because the fork replays the request and not its reply. The previous summary goes in too, to keep the wording stable.', 'text',
     'Summarize where this session stands. Reply with JSON only, no prose, in this shape: …\n\nPrevious summary:\n{"title": "Uploader retries", …}'],
-  ['reply', 'JSON reply', 'The reply is under 100 tokens. It has a short title, the step in progress, the open questions, and whether the objective is met.', 'json',
-    '{\n  "title": "Uploader retries",\n  "now": "Add backoff with jitter",\n  "questions": ["Max retries: 3 / 5"],\n  "isDone": false\n}'],
+  ['reply', 'JSON reply', 'The reply is under 100 tokens. It has a short title, the step in progress, the step after it, the open questions, and whether the objective is met.', 'json',
+    '{\n  "title": "Uploader retries",\n  "now": "Add backoff with jitter",\n  "next": "Test with a flaky S3 mock",\n  "questions": ["Max retries: 3 / 5"],\n  "isDone": false\n}'],
   ['parseSummary', 'Check', 'The reply is model output, so the mod checks it. The outermost {…} must parse, and the title must be a string that isn\'t empty. The mod cuts the questions to 3. A reply that fails the check is dropped.', '', ''],
   ['$.state', 'Store', 'The mod writes the summary to session state. The write redraws the band, and nothing polls or waits on a timer.', '', ''],
   ['ui.render', 'Draw', 'The band draws from the stored summary the next time Claude Code draws it.', '', ''],

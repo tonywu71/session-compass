@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Session Compass</title>
-<meta name="description" content="A Claude Code mod that keeps the current step and your open questions in view, in a band above the prompt.">
+<meta name="description" content="A Claude Code mod that keeps the current step, the next one and your open questions in view, in a band above the prompt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="assets/compass.css">
@@ -78,7 +78,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
         <div class="views-notes">
           <div>
             <h3>Band above the prompt</h3>
-            <p><strong>Always on.</strong> The first row is the current step, then the session title, which a narrow terminal cuts first. The ◎ turns to ✻ while Claude works. Each question waiting on you gets a row of its own, marked <code>?</code>, with the answers you can give after a colon.</p>
+            <p><strong>Always on.</strong> The first row is the current step, then the session title, which a narrow terminal cuts first. The ◎ turns to ✻ while Claude works. A blue <code>▸ Next:</code> row shows the step after it, when Claude can tell. Each question waiting on you gets a row of its own, marked <code>?</code>, with the answers you can give after a colon.</p>
           </div>
         </div>
         <div class="scroll"><div class="t-term" id="term"></div></div>
@@ -95,7 +95,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
 
     <section id="colors">
       <h2>Color palettes</h2>
-      <p>Open <code>/config</code>, find Session Compass, and pick a <strong>Color palette</strong>: <code>ember</code> (orange, the default), <code>harbor</code> (blue), <code>lagoon</code> (teal), <code>dusk</code> (purple) or <code>quiet</code> (grey). To make your own, set any of the four color settings, such as <strong>Done color</strong>. Each one replaces one color of the palette. Changes apply right away.</p>
+      <p>Open <code>/config</code>, find Session Compass, and pick a <strong>Color palette</strong>: <code>ember</code> (orange, the default), <code>harbor</code> (blue), <code>lagoon</code> (teal), <code>dusk</code> (purple) or <code>quiet</code> (grey). To make your own, set any of the five color settings, such as <strong>Done color</strong>. Each one replaces one color of the palette. Changes apply right away.</p>
       <p><a href="gallery.html">See every palette in the Gallery →</a></p>
     </section>
 
@@ -127,7 +127,7 @@ const $ = id => document.getElementById(id);
 function summary() {
   return {
     title: 'Uploader retries', turn: FIRST_TURN + S.step,
-    now: STEPS[S.step] ?? '', isDone: S.step === STEPS.length,
+    now: STEPS[S.step] ?? '', next: STEPS[S.step + 1] ?? '', isDone: S.step === STEPS.length,
     questions: S.step < 4 ? ['Max retries: 3 / 5'] : [],
   };
 }

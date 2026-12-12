@@ -1,6 +1,7 @@
 export type Summary = {
   title: string
   now: string
+  next: string
   questions: string[]
   isDone: boolean
 }

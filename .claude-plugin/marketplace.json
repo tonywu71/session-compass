@@ -8,7 +8,7 @@
     {
       "name": "session-compass",
       "source": "./session-compass",
-      "description": "Keeps the current step and your open questions in view, in a band above the prompt"
+      "description": "Keeps the current step, the next one and your open questions in view, in a band above the prompt"
     }
   ]
 }

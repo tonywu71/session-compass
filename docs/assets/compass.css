@@ -13,6 +13,7 @@
   --t-accent: var(--t-orange);
   --t-done: var(--t-green);
   --t-waiting: var(--t-amber);
+  --t-next: var(--t-blue);
   --t-working: var(--t-orange);
   --t-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
@@ -43,6 +44,7 @@
 /* Role colors, as the mod's palettes set them. Ember is the default on :root; a data-palette ancestor swaps roles. */
 [data-palette="harbor"] {
   --t-accent: var(--t-blue);
+  --t-next: var(--t-teal);
   --t-working: var(--t-blue);
 }
 [data-palette="lagoon"] {
@@ -57,6 +59,7 @@
 [data-palette="quiet"] {
   --t-accent: var(--t-fg);
   --t-done: var(--t-dim);
+  --t-next: var(--t-dim);
   --t-working: var(--t-dim);
 }
 .t-accent {
@@ -67,6 +70,9 @@
 }
 .t-waiting {
   color: var(--t-waiting);
+}
+.t-next {
+  color: var(--t-next);
 }
 .t-working {
   color: var(--t-working);

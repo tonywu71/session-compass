@@ -1,7 +1,7 @@
 {
   "name": "session-compass",
   "version": "0.3.0",
-  "description": "Keeps the current step and your open questions in view, in a band above the prompt",
+  "description": "Keeps the current step, the next one and your open questions in view, in a band above the prompt",
   "author": { "name": "Tony Wu" },
   "homepage": "https://tonywu71.github.io/session-compass/",
   "repository": "https://github.com/tonywu71/session-compass",
@@ -25,13 +25,19 @@
     "doneColor": {
       "type": "string",
       "title": "Done color",
-      "description": "Color for a met objective. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "description": "Color for the ✓ Done row. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
       "default": ""
     },
     "waitingColor": {
       "type": "string",
       "title": "Waiting color",
       "description": "Color for the ? marks of the questions waiting on you. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "default": ""
+    },
+    "nextColor": {
+      "type": "string",
+      "title": "Next color",
+      "description": "Color for the Next row. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
       "default": ""
     },
     "workingColor": {

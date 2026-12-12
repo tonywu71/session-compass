@@ -4,17 +4,17 @@ import { atom, read, update } from 'claude-code'
 import type { Summary } from '../types'
 
 // Theme colors, so each palette follows the person's light or dark theme.
-type Colors = { accent: string; done: string; waiting: string; working: string }
-const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', working: 'claude' }
+type Colors = { accent: string; done: string; waiting: string; next: string; working: string }
+const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', next: 'suggestion', working: 'claude' }
 const PALETTES: Record<string, Colors> = {
   ember: EMBER,
-  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', working: 'suggestion' },
-  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', working: 'planMode' },
-  dusk: { accent: 'merged', done: 'success', waiting: 'warning', working: 'merged' },
-  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', working: 'inactive' },
+  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', next: 'planMode', working: 'suggestion' },
+  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', next: 'suggestion', working: 'planMode' },
+  dusk: { accent: 'merged', done: 'success', waiting: 'warning', next: 'suggestion', working: 'merged' },
+  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', next: 'inactive', working: 'inactive' },
 }
 
-const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-4' })
+const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-5' })
 // Main-loop turns started from a prompt, how many of them had ended with an answer when the
 // last answered turn ended, and how many the stored summary covers. Counting at turn.start, not
 // at Enter, keeps a prompt queued behind a running turn out of that turn's summary.
@@ -27,14 +27,15 @@ const lastAnswer = atom({ plugin: 'session-compass', key: 'lastAnswer' } as cons
 const ANSWER_CHARS = 4000
 
 const SUMMARY_PROMPT = `Summarize where this session stands. Reply with JSON only, no prose, in this shape:
-{"title": string, "now": string, "questions": string[], "isDone": boolean}
+{"title": string, "now": string, "next": string, "questions": string[], "isDone": boolean}
 
 Rules:
 - title: the user's current main goal in 2 to 4 words, like a project name. A new goal replaces it; a step toward the same goal does not.
 - now: the step in progress toward that goal. Verb first, no articles, at most 6 words, like "Add idempotency key to charge". A step is work the user would recognize, often several turns long. Empty when isDone.
+- next: the step that follows now, in the same form. Empty when the conversation does not make it clear, or when isDone.
 - questions: open questions still waiting on the user, newest first, max 3. When the list is full, drop the oldest. Write each as its topic, a colon, then the answers the user can give, like "Refund 14 duplicates: now / after fix". Never invent answers: a question with no clear set of answers stays a short question with no articles, like "Which S3 bucket has eval set?".
 - isDone: true when the goal is met and no step is in progress.
-Copy the title, now and each question from the previous summary word for word while it still holds.
+Copy the title, now, next and each question from the previous summary word for word while it still holds.
 Trust the conversation over the previous summary: drop questions the conversation answered or replaced. Keep earlier ones it no longer mentions.`
 
 let inflight: Promise<void> | null = null
@@ -117,7 +118,13 @@ export function parseSummary(text: string): Summary | null {
   }
   const title = _text(raw.title)
   if (title === '') return null
-  return { title, now: _text(raw.now), questions: _strings(raw.questions, 3), isDone: raw.isDone === true }
+  return {
+    title,
+    now: _text(raw.now),
+    next: _text(raw.next),
+    questions: _strings(raw.questions, 3),
+    isDone: raw.isDone === true,
+  }
 }
 
 type Ui = ReturnType<EngineInterface['ui']['resolve']>
@@ -192,7 +199,7 @@ export const register: Register = (on, options) => {
     return { text: 'Asked Claude for a new summary. The band keeps the old one if the reply is not valid.' }
   })
 
-  // Band: one row led by the current step, with the title cut first, then one block per open question.
+  // Band: one row led by the current step, with the title cut first, then the next step and one block per open question.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const value = await read($, summary)
     if (e.props.hasSurvey || value === null) return next(e)
@@ -212,13 +219,12 @@ export const register: Register = (on, options) => {
         <Text wrap="truncate-end">
           {value.isDone && !isAwaiting && (
             <Text color={colors.done} bold>
-              ✓ Objective met
+              ✓ Done
             </Text>
           )}
           {isAwaiting && (
             <Text>
               {glyph} <Text bold>New request</Text>
-              <Text dimColor>{'  ·  '}updates when a turn answers</Text>
             </Text>
           )}
           {hasCurrentStep && (
@@ -228,10 +234,13 @@ export const register: Register = (on, options) => {
             </Text>
           )}
           <Text dimColor>
-            {hasCurrentStep ? '  ·  ' : value.isDone ? '  ' : ''}
+            {hasCurrentStep || value.isDone ? '  ·  ' : ''}
             {value.title}
           </Text>
         </Text>
+        {hasCurrentStep &&
+          value.next !== '' &&
+          _hang(ui, <Text color={colors.next}>▸</Text>, <Text color={colors.next}>Next: {value.next}</Text>)}
         {value.questions.map((question) =>
           _hang(
             ui,
