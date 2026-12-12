@@ -12,9 +12,9 @@
     "palette": {
       "type": "string",
       "title": "Color palette",
-      "description": "Colors for the band: ember (orange), harbor (blue), lagoon (teal), dusk (purple) or quiet (grey).",
-      "options": ["ember", "harbor", "lagoon", "dusk", "quiet"],
-      "default": "ember"
+      "description": "Colors for the band: harbor (blue), ember (orange), lagoon (teal), dusk (purple) or quiet (grey).",
+      "options": ["harbor", "ember", "lagoon", "dusk", "quiet"],
+      "default": "harbor"
     },
     "accentColor": {
       "type": "string",

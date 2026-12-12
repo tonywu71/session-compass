@@ -8,6 +8,10 @@ All notable changes to Session Compass are listed here. The format follows [Keep
 
 - The **Next color** setting. The goal after the current one is now grey, like the band's other values.
 
+### Changed
+
+- The default palette is now `harbor`, so `▸ Goal` and the `✻` are blue. To keep the orange look, pick `ember` in `/config`.
+
 ## [0.4.2] - 2026-12-12
 
 ### Changed

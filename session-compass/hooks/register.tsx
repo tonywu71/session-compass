@@ -5,10 +5,10 @@ import type { Summary } from '../types'
 
 // Theme colors, so each palette follows the person's light or dark theme.
 type Colors = { accent: string; done: string; waiting: string; working: string }
-const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', working: 'claude' }
+const HARBOR: Colors = { accent: 'suggestion', done: 'success', waiting: 'warning', working: 'suggestion' }
 const PALETTES: Record<string, Colors> = {
-  ember: EMBER,
-  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', working: 'suggestion' },
+  harbor: HARBOR,
+  ember: { accent: 'claude', done: 'success', waiting: 'warning', working: 'claude' },
   lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', working: 'planMode' },
   dusk: { accent: 'merged', done: 'success', waiting: 'warning', working: 'merged' },
   quiet: { accent: 'text', done: 'inactive', waiting: 'warning', working: 'inactive' },
@@ -148,7 +148,7 @@ function _group(ui: Ui, label: RenderChildren, items: RenderChildren[]): RenderC
 
 // The chosen palette, with each non-empty `<role>Color` setting (a theme color or a raw color like #ff8800) on top.
 function _colors(options: PluginOptions): Colors {
-  const palette = PALETTES[String(options.palette)] ?? EMBER
+  const palette = PALETTES[String(options.palette)] ?? HARBOR
   const colors = { ...palette }
   for (const role of Object.keys(colors) as (keyof Colors)[]) {
     const custom = String(options[`${role}Color`] ?? '').trim()

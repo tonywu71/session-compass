@@ -125,8 +125,8 @@ async function glyphColor($: Engine, on: On): Promise<unknown> {
   return color
 }
 
-test('the accent is the Claude Code orange by default', async ($, on) => {
-  expect(await glyphColor($, on)).toBe('claude')
+test('the accent is blue by default', async ($, on) => {
+  expect(await glyphColor($, on)).toBe('suggestion')
 })
 
 test('the palette setting recolors the band', { options: { palette: 'lagoon' } }, async ($, on) => {
