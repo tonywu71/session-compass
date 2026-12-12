@@ -359,14 +359,6 @@ li::marker {
     display: none;
   }
 }
-.demo {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 12px;
-  border: 1px solid var(--rule);
-  background: var(--t-bg);
-}
 
 /* Code blocks: docs.js adds the header, the colors and the copy button. */
 .code {
@@ -475,8 +467,7 @@ li::marker {
   flex-direction: column;
   gap: var(--space-md);
 }
-.stage .t-term,
-.stage .t-pane {
+.stage .t-term {
   background: transparent;
   font-size: 12px;
 }
@@ -484,25 +475,12 @@ li::marker {
 .stage .t-term {
   width: auto;
 }
-/* Notes on the left, the pane on the right where Claude Code opens it. */
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-lg);
-}
-@media (max-width: 760px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .scroll {
   overflow-x: auto;
 }
-/* Centered beside the taller pane, so the spare height splits evenly above and below. */
 .views-notes {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: var(--space-lg);
   font-size: 14px;
 }

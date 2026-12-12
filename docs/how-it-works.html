@@ -52,7 +52,7 @@
   <article>
     <section id="top">
       <h1>How it works</h1>
-      <p class="lead">Session Compass is one hooks module, <code>session-compass/hooks/register.tsx</code>, that runs inside Claude Code. After each turn, it asks Claude for a summary. Whenever Claude Code draws the band or the pane, the mod draws that summary.</p>
+      <p class="lead">Session Compass is one hooks module, <code>session-compass/hooks/register.tsx</code>, that runs inside Claude Code. After each turn, it asks Claude for a summary. Whenever Claude Code draws the band above the prompt, the mod draws that summary.</p>
     </section>
 
     <section id="pipeline">
@@ -70,7 +70,7 @@
         <div class="dg-scroll">
         <svg class="dg" viewBox="0 0 960 560" width="100%" style="min-width:600px" role="img" aria-labelledby="dg-seq-title dg-seq-desc">
           <title id="dg-seq-title">From turn end to new summary</title>
-          <desc id="dg-seq-desc">When an answered turn ends, the mod asks a forked Claude for a JSON summary over the cached transcript; a valid reply is stored in session state and the band and pane redraw, while a bad reply is dropped and the old summary stays.</desc>
+          <desc id="dg-seq-desc">When an answered turn ends, the mod asks a forked Claude for a JSON summary over the cached transcript; a valid reply is stored in session state and the band redraws, while a bad reply is dropped and the old summary stays.</desc>
           <defs>
             <marker id="dg-seq-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="m-muted" points="0 0, 8 3, 0 6"/></marker>
             <marker id="dg-seq-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="m-link" points="0 0, 8 3, 0 6"/></marker>
@@ -115,7 +115,7 @@
         
           <line class="wire dash" x1="840" y1="344" x2="121" y2="344" marker-end="url(#dg-seq-arrow-open)"/>
           <rect class="bg" x="684" y="324" width="72" height="12" rx="2"/>
-          <text class="lbl" x="720" y="333" text-anchor="middle">REDRAW VIEWS</text>
+          <text class="lbl" x="720" y="333" text-anchor="middle">REDRAW BAND</text>
         
           <path class="wire" d="M364,412 H396 Q404,412 404,420 V436 Q404,444 396,444 H365" marker-end="url(#dg-seq-arrow)"/>
           <rect class="bg" x="412" y="422" width="64" height="12" rx="2"/>
@@ -157,30 +157,20 @@
 
     <section id="summary">
       <h2>Summary format</h2>
-      <p>The fork's reply is one JSON object. The mod keeps it in session state, and every view reads from it. Here is a full example.</p>
+      <p>The fork's reply is one JSON object. The mod keeps it in session state, and the band reads from it. Here is a full example.</p>
 <pre data-lang="json" data-label="summary.json">{
   "title": "Uploader retries",
-  "objective": "Make S3 uploads retry on transient failures",
-  "steps": [
-    { "text": "Find the S3 upload call sites", "status": "done" },
-    { "text": "Wrap put_object in a retry", "status": "done" },
-    { "text": "Add backoff with jitter", "status": "doing" },
-    { "text": "Test with a flaky S3 mock", "status": "todo" }
-  ],
-  "decisions": ["Use tenacity, already a dependency"],
+  "now": "Add backoff with jitter",
   "questions": ["Max retries: 3 or 5?"],
-  "parked": ["Log upload metrics"],
-  "lastTurn": "Wrapped put_object in a retry loop."
+  "isDone": false
 }</pre>
       <table>
         <thead><tr><th>Field</th><th>Limit</th><th>Shown as</th></tr></thead>
         <tbody>
-          <tr><td><code>title</code></td><td>2 to 4 words</td><td>The pane heading and the end of the band</td></tr>
-          <tr><td><code>steps</code></td><td>1 to 7, one <code>doing</code></td><td>NOW, NEXT, the progress bar and the DONE fold</td></tr>
-          <tr><td><code>questions</code></td><td>Up to 3</td><td>WAITING ON YOU, and the count on the right of the band</td></tr>
-          <tr><td><code>decisions</code></td><td>Up to 4</td><td>The DECIDED fold</td></tr>
-          <tr><td><code>parked</code></td><td>Up to 3</td><td>The LATER fold</td></tr>
-          <tr><td><code>lastTurn</code></td><td>Under 15 words</td><td>The ↳ line under NOW</td></tr>
+          <tr><td><code>title</code></td><td>2 to 4 words</td><td>The end of the band's first row</td></tr>
+          <tr><td><code>now</code></td><td>Under 8 words</td><td>The step after <code>Now:</code></td></tr>
+          <tr><td><code>questions</code></td><td>Up to 3</td><td>One <code>?</code> row each, under the first row</td></tr>
+          <tr><td><code>isDone</code></td><td>true or false</td><td><code>✓ Objective met</code> in place of the step</td></tr>
         </tbody>
       </table>
     </section>
@@ -190,7 +180,7 @@
       <ul>
         <li><b>Subagent turns.</b> When a subagent finishes its own turn, the mod doesn't count a turn or start a fork.</li>
         <li><b>Aborted or refused turns.</b> Only turns that end with an answer start a fork.</li>
-        <li><b>Bad replies.</b> If the fork's reply isn't valid JSON or has no objective, the old summary stays.</li>
+        <li><b>Bad replies.</b> If the fork's reply isn't valid JSON or has no title, the old summary stays.</li>
       </ul>
     </section>
 
@@ -199,14 +189,13 @@
       <table>
         <thead><tr><th>Value</th><th>Kept in</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><td><code>summary</code></td><td><code>$.state</code>, per session</td><td>Every view reads it. A write redraws exactly the views that read it.</td></tr>
-          <tr><td><code>sections</code></td><td><code>$.state</code></td><td>Which pane folds are open. It survives a reload of the mod.</td></tr>
+          <tr><td><code>summary</code></td><td><code>$.state</code>, per session</td><td>The band reads it, and a write redraws the band.</td></tr>
           <tr><td><code>prompts</code></td><td><code>$.state</code></td><td>Counts main loop turns started from a prompt. A prompt queued behind a running turn counts when its own turn starts.</td></tr>
-          <tr><td><code>answeredPrompts</code>, <code>coveredPrompts</code></td><td><code>$.state</code></td><td>How many of those turns had ended with an answer at the last answered turn, and how many the stored summary covers. After a met objective, the views show New request until a summary covers the newest turn.</td></tr>
+          <tr><td><code>answeredPrompts</code>, <code>coveredPrompts</code></td><td><code>$.state</code></td><td>How many of those turns had ended with an answer at the last answered turn, and how many the stored summary covers. After a met objective, the band shows New request until a summary covers the newest turn.</td></tr>
           <tr><td><code>lastAnswer</code></td><td><code>$.state</code></td><td>The last answer, sent to the fork, because the fork replays the request and not its reply.</td></tr>
         </tbody>
       </table>
-      <p class="muted">The summary and the fold state carry a shape tag. When a new version of the mod changes a value's shape, the mod ignores values stored by the old version instead of breaking a view.</p>
+      <p class="muted">The summary carries a shape tag. When a new version of the mod changes its shape, the mod ignores a summary stored by the old version instead of breaking the band.</p>
     </section>
 
     <div class="next pair"><a href="index.html"><span>Previous</span>← Overview</a><a href="gallery.html"><span>Next</span>Gallery →</a></div>
@@ -222,11 +211,11 @@ const STAGES = [
   ['turn.complete', 'Turn ends', 'Claude finishes a turn on the main loop with an answer. The hook lets the turn complete first, then starts a summary.', '', ''],
   ['$.model.fork', 'Fork', 'The mod asks one question, with no tools, over the session\'s own transcript. The fork reuses the prompt cache, so the long transcript is mostly a cache read. The turn\'s final reply goes in the prompt, because the fork replays the request and not its reply. The previous summary goes in too, to keep the wording stable.', 'text',
     'Summarize where this session stands. Reply with JSON only, no prose, in this shape: …\n\nPrevious summary:\n{"title": "Uploader retries", …}'],
-  ['reply', 'JSON reply', 'The reply is about 200 tokens. It has a short title, the objective, 1 to 7 steps marked done, doing or todo, decisions, open questions, tasks for later, and what the last turn did.', 'json',
-    '{\n  "title": "Uploader retries",\n  "steps": [{ "text": "Add backoff with jitter", "status": "doing" }],\n  "questions": ["Max retries: 3 or 5?"]\n}'],
-  ['parseSummary', 'Check', 'The reply is model output, so the mod checks it. The outermost {…} must parse, and the objective must be a string that isn\'t empty. The mod cuts lists to their limits. A reply that fails the check is dropped.', '', ''],
-  ['$.state', 'Store', 'The mod writes the summary to session state. The write redraws every view that read the summary, and nothing polls or waits on a timer.', '', ''],
-  ['ui.render', 'Draw', 'The band and the pane draw from the stored summary the next time Claude Code draws them.', '', ''],
+  ['reply', 'JSON reply', 'The reply is under 100 tokens. It has a short title, the step in progress, the open questions, and whether the objective is met.', 'json',
+    '{\n  "title": "Uploader retries",\n  "now": "Add backoff with jitter",\n  "questions": ["Max retries: 3 or 5?"],\n  "isDone": false\n}'],
+  ['parseSummary', 'Check', 'The reply is model output, so the mod checks it. The outermost {…} must parse, and the title must be a string that isn\'t empty. The mod cuts the questions to 3. A reply that fails the check is dropped.', '', ''],
+  ['$.state', 'Store', 'The mod writes the summary to session state. The write redraws the band, and nothing polls or waits on a timer.', '', ''],
+  ['ui.render', 'Draw', 'The band draws from the stored summary the next time Claude Code draws it.', '', ''],
 ];
 let active = 0;
 let playing = false;
