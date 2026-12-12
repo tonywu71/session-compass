@@ -55,8 +55,8 @@
       <table>
         <thead><tr><th>Setting</th><th>Colors</th></tr></thead>
         <tbody>
-          <tr><td><strong>Accent color</strong></td><td>The <code>▸ Goal</code> label</td></tr>
-          <tr><td><strong>Done color</strong></td><td>The <code>✓ Just did</code> label and <code>✓ Done</code></td></tr>
+          <tr><td><strong>Accent color</strong></td><td>The <code>▸ Now</code> label</td></tr>
+          <tr><td><strong>Done color</strong></td><td>The <code>✓ Just did</code> label and <code>Goal reached</code></td></tr>
           <tr><td><strong>Waiting color</strong></td><td>The <code>? Waiting on you</code> label</td></tr>
           <tr><td><strong>Working color</strong></td><td>The <code>✻</code> that replaces <code>◎</code> while Claude works</td></tr>
         </tbody>
@@ -86,7 +86,7 @@ const PALETTES = [
     roles: { Accent: 'text', Done: 'inactive', Waiting: 'warning', Working: 'inactive' } },
 ];
 const ROLE_VARS = { Accent: '--t-accent', Done: '--t-done', Waiting: '--t-waiting', Working: '--t-working' };
-const SAMPLE = { title: 'Uploader retries', goals: ['Add backoff with jitter', 'Test with a flaky S3 mock'], lastTurn: 'Wrapped put_object in a retry', questions: ['Max retries: 3 / 5'], isDone: false };
+const SAMPLE = { goal: 'Make S3 uploads survive 503s, with retries and backoff', now: 'Adding backoff with jitter', lastTurn: 'Wrapped put_object in a retry', questions: ['Pick max retries: 3 / 5'], isDone: false };
 
 const $ = (id) => document.getElementById(id);
 const swatches = (roles) => Object.keys(roles).map((role) => `<span class="sw" style="background: var(${ROLE_VARS[role]})"></span>`).join('');

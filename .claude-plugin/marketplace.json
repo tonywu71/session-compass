@@ -8,7 +8,7 @@
     {
       "name": "session-compass",
       "source": "./session-compass",
-      "description": "Keeps the session's context, current goals, last step and your open questions in view, in a band above the prompt"
+      "description": "Keeps the session's goal, the step in progress, the last step and your open questions in view, in a band above the prompt"
     }
   ]
 }

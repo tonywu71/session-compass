@@ -4,9 +4,9 @@ import { expect, test } from 'claude-code/testing'
 
 import { parseSummary } from '../hooks/register'
 
-const reply = (title: string, now: string) => `Here you go:
-{"title": "${title}", "goals": ["${now}", "Benchmark throughput"], "lastTurn": "Read parquet reader", "questions": ["JSONL fallback: keep / drop"], "isDone": false}`
-const REPLY = reply('Lance migration', 'Swap reader')
+const reply = (goal: string, now: string) => `Here you go:
+{"goal": "${goal}", "now": "${now}", "lastTurn": "Read parquet reader", "questions": ["Keep JSONL fallback: yes / no"], "isDone": false}`
+const REPLY = reply('Move datasets to Lance', 'Swapping reader')
 
 const USAGE = { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
 const COMMAND = {
@@ -45,25 +45,25 @@ async function settle(isDone: () => boolean): Promise<void> {
 }
 
 test('parseSummary flattens newlines in a field', () => {
-  const value = parseSummary('{"title": "Ship", "lastTurn": "Fixed reader.\\nAdded test."}')
+  const value = parseSummary('{"goal": "Ship", "lastTurn": "Fixed reader.\\nAdded test."}')
   expect(value?.lastTurn).toBe('Fixed reader. Added test.')
 })
 
 test('parseSummary keeps valid JSON and drops garbage', () => {
   expect(parseSummary(REPLY)).toEqual({
-    title: 'Lance migration',
-    goals: ['Swap reader', 'Benchmark throughput'],
+    goal: 'Move datasets to Lance',
+    now: 'Swapping reader',
     lastTurn: 'Read parquet reader',
-    questions: ['JSONL fallback: keep / drop'],
+    questions: ['Keep JSONL fallback: yes / no'],
     isDone: false,
   })
   expect(parseSummary('no json here')).toBe(null)
-  expect(parseSummary('{"title": ""}')).toBe(null)
-  expect(parseSummary('{"title": "Ship", "isDone": "yes"}')?.isDone).toBe(false)
+  expect(parseSummary('{"goal": ""}')).toBe(null)
+  expect(parseSummary('{"goal": "Ship", "isDone": "yes"}')?.isDone).toBe(false)
 })
 
 test('parseSummary drops blank questions before it cuts the list', () => {
-  expect(parseSummary('{"title": "Ship", "questions": ["", "  ", "c", "b", "a", "z"]}')?.questions).toEqual([
+  expect(parseSummary('{"goal": "Ship", "questions": ["", "  ", "c", "b", "a", "z"]}')?.questions).toEqual([
     'c',
     'b',
     'a',
@@ -71,10 +71,10 @@ test('parseSummary drops blank questions before it cuts the list', () => {
 })
 
 test('parseSummary keeps the newest questions of a full list, which the prompt puts first', () => {
-  expect(parseSummary('{"title": "Ship", "questions": ["d", "c", "b", "a"]}')?.questions).toEqual(['d', 'c', 'b'])
+  expect(parseSummary('{"goal": "Ship", "questions": ["d", "c", "b", "a"]}')?.questions).toEqual(['d', 'c', 'b'])
 })
 
-test('/compass forks once and the band shows the context, the goals on one line, the last turn and each question', async ($, on) => {
+test('/compass forks once and the band shows the goal, the step in progress, the last turn and each question', async ($, on) => {
   let forks = 0
   on('command.register', () => ({ value: { command: 'compass' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -86,41 +86,40 @@ test('/compass forks once and the band shows the context, the goals on one line,
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   expect(forks).toBe(1)
-  expect(await bandText($, /Swap reader {2}/)).toBe('Swap reader  →  Benchmark throughput')
   for (const text of [
-    '◎ Context',
-    'Lance migration',
-    '▸ Goal',
-    'Swap reader',
+    '◎ Goal',
+    'Move datasets to Lance',
+    '▸ Now',
+    'Swapping reader',
     '✓ Just did',
     'Read parquet reader',
     '? Waiting on you',
-    'JSONL fallback: keep / drop',
+    'Keep JSONL fallback: yes / no',
   ])
     expect(await bandText($, new RegExp(`^${text.replace('?', '\\?')}$`))).toBe(text)
 })
 
-test('a summary with only a title draws the Context row alone', async ($, on) => {
-  on('model.fork', () => ({ value: { isAnswered: true, text: '{"title": "Ship"}', usage: USAGE } }) as const)
+test('a summary with only a goal draws the Goal row alone', async ($, on) => {
+  on('model.fork', () => ({ value: { isAnswered: true, text: '{"goal": "Ship"}', usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   expect(await bandText($, /^Ship$/)).toBe('Ship')
-  expect(await bandText($, /(Goal|Just did|Waiting on you)$/)).toBe(undefined)
+  expect(await bandText($, /(Now|Just did|Waiting on you)$/)).toBe(undefined)
 })
 
 test('two or more questions each get a bullet', async ($, on) => {
-  const text = '{"title": "Ship", "questions": ["Max retries: 3 / 5", "Jitter: full / equal"]}'
+  const text = '{"goal": "Ship", "questions": ["Pick max retries: 3 / 5", "Pick jitter: full / equal"]}'
   on('model.fork', () => ({ value: { isAnswered: true, text, usage: USAGE } }) as const)
   await $.command.run(COMMAND)
-  expect(await bandText($, /^• Max/)).toBe('• Max retries: 3 / 5')
-  expect(await bandText($, /^• Jitter/)).toBe('• Jitter: full / equal')
+  expect(await bandText($, /^• Pick max/)).toBe('• Pick max retries: 3 / 5')
+  expect(await bandText($, /^• Pick jitter/)).toBe('• Pick jitter: full / equal')
 })
 
-// The color of the band's Goal label.
+// The color of the band's Now label.
 async function glyphColor($: Engine, on: On): Promise<unknown> {
   on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const color = (await band.find({ type: 'Text', text: /^▸ Goal$/ }))?.props.color
+  const color = (await band.find({ type: 'Text', text: /^▸ Now$/ }))?.props.color
   await band.unmount()
   return color
 }
@@ -145,18 +144,18 @@ test('each color setting recolors its own role', { options: ROLE_OPTIONS }, asyn
   await $.command.run(COMMAND)
   const colors = []
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  for (const role of [/^▸ Goal$/, /^\? Waiting on you$/, /^✓ Just did$/])
+  for (const role of [/^▸ Now$/, /^\? Waiting on you$/, /^✓ Just did$/])
     colors.push((await band.find({ type: 'Text', text: role }))?.props.color)
   await band.unmount()
   const working = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true }, surface: 'terminal' })
   colors.push((await working.find({ type: 'Text', text: /^✻$/ }))?.props.color)
   await working.unmount()
   expect(colors).toEqual(Object.values(ROLE_OPTIONS))
-  text = '{"title": "Docs", "isDone": true}'
+  text = '{"goal": "Docs", "isDone": true}'
   await $.command.run(COMMAND)
-  const met = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await met.find({ type: 'Text', text: /^✓ Done$/ }))?.props.color).toBe(ROLE_OPTIONS.doneColor)
-  await met.unmount()
+  const reached = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await reached.find({ type: 'Text', text: /^Goal reached$/ }))?.props.color).toBe(ROLE_OPTIONS.doneColor)
+  await reached.unmount()
 })
 
 test(
@@ -181,7 +180,7 @@ test('a subagent turn neither counts nor forks; a main turn does both', async ($
   await settle(() => forks === 1)
   await settle(() => false)
   expect(forks).toBe(1)
-  expect(await bandText($, /^Swap reader$/)).toBe('Swap reader')
+  expect(await bandText($, /^Swapping reader$/)).toBe('Swapping reader')
 })
 
 test('a turn that ends during a fork queues one more run and the waiting caller gets it', async ($, on) => {
@@ -194,7 +193,9 @@ test('a turn that ends during a fork queues one more run and the waiting caller 
   on('model.fork', async () => {
     forks += 1
     if (forks === 1) await gate
-    return { value: { isAnswered: true, text: reply('Lance migration', `step ${forks}`), usage: USAGE } } as const
+    return {
+      value: { isAnswered: true, text: reply('Move datasets to Lance', `step ${forks}`), usage: USAGE },
+    } as const
   })
 
   const first = $.command.run(COMMAND)
@@ -206,9 +207,9 @@ test('a turn that ends during a fork queues one more run and the waiting caller 
   expect(await bandText($, /^step 2$/)).toBe('step 2')
 })
 
-test('a met objective shows "New request" from a new turn until an answered turn is summarized', async ($, on) => {
-  // A done summary that still names goals must not draw them.
-  const done = '{"title": "Docs", "goals": ["Write docs", "Publish"], "isDone": true}'
+test('a reached goal shows "New request" from a new turn until an answered turn is summarized', async ($, on) => {
+  // A done summary that still names a step must not draw it.
+  const done = '{"goal": "Write docs", "now": "Publishing", "isDone": true}'
   let forks = 0
   on('command.register', () => ({ value: { command: 'compass' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -221,14 +222,14 @@ test('a met objective shows "New request" from a new turn until an answered turn
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
-  const state = () => bandText($, /✓ Done|New request/)
-  expect(await state()).toBe('✓ Done')
-  expect(await bandText($, /^(Write docs|Publish)$/)).toBe(undefined)
+  const state = () => bandText($, /Goal reached|New request/)
+  expect(await state()).toBe('Goal reached')
+  expect(await bandText($, /Publishing/)).toBe(undefined)
 
   // The new request's turn dies on an API error: no summary covers it, even after a manual refresh.
   await $.turn.start({ text: 'now rename the command', turnId: 'a' })
   expect(await state()).toBe('New request')
-  expect(await bandText($, /^(Write docs|Publish)$/)).toBe(undefined)
+  expect(await bandText($, /Publishing/)).toBe(undefined)
   await $.turn.complete({ ...TURN_END, reason: 'error', turnId: 'a' })
   await $.command.run(COMMAND)
   expect(await state()).toContain('New request')
@@ -237,7 +238,7 @@ test('a met objective shows "New request" from a new turn until an answered turn
   await $.turn.complete({ ...TURN_END, turnId: 'b' })
   await settle(() => forks === 3)
   await settle(() => false)
-  expect(await state()).toContain('✓ Done')
+  expect(await state()).toContain('Goal reached')
 })
 
 test("the fork's prompt carries the turn's answer, which the replayed request lacks", async ($, on) => {
@@ -273,13 +274,13 @@ test('/clear drops the summary and counters, and a fork from before it writes no
   })
 
   await $.command.run(COMMAND)
-  expect(await bandText($, /^Swap reader$/)).toBe('Swap reader')
+  expect(await bandText($, /^Swapping reader$/)).toBe('Swapping reader')
   await $.turn.complete(TURN_END)
   await settle(() => forks === 2)
   await $.session.end({ reason: 'clear', sessionId: 's', resume: { id: 's' } })
   release()
   await settle(() => false)
-  expect(await bandText($, /Swap reader/)).toBe(undefined)
+  expect(await bandText($, /Swapping reader/)).toBe(undefined)
   expect(await bandText($, /engine/)).toBe('engine')
 })
 
@@ -303,5 +304,5 @@ test('/compass while a turn-started fork runs answers at once instead of waiting
   release()
   await settle(() => false)
   expect(forks).toBe(1)
-  expect(await bandText($, /^Swap reader$/)).toBe('Swap reader')
+  expect(await bandText($, /^Swapping reader$/)).toBe('Swapping reader')
 })
