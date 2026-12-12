@@ -5,17 +5,21 @@
     String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
   const sp = (cls, text) => `<span class="${cls}">${text}</span>`
   // One label and its items, one row each, with the label on the first row only.
-  const group = (label, cls, items) =>
-    items.map((item, i) => `<div class="t-group">${sp(cls, i === 0 ? label : '')}<span>${item}</span></div>`).join('')
+  const group = (label, items) =>
+    items
+      .map((item, i) => `<div class="t-group"><span>${i === 0 ? label : ''}</span><span>${item}</span></div>`)
+      .join('')
 
   function band(s) {
-    let goals = s.goals.map((goal, i) => sp(i === 0 ? 't-b' : 't-next', esc(goal)))
-    if (s.isDone) goals = [sp('t-done t-b', '✓ Done')]
+    const [goal, nextGoal] = s.goals
+    let goalRow = []
+    if (goal) goalRow = [sp('t-b', esc(goal)) + (nextGoal ? `${sp('t-d', '  →  ')}${sp('t-next', esc(nextGoal))}` : '')]
+    if (s.isDone) goalRow = [sp('t-done t-b', '✓ Done')]
     return (
-      group('Context', 't-d', [esc(s.title)]) +
-      group('Goal', 't-accent', goals) +
-      group('Just did', 't-done', s.lastTurn ? [esc(s.lastTurn)] : []) +
-      group('Waiting on you', 't-waiting', s.questions.map(esc))
+      group(sp('t-d', '◎ Context'), [esc(s.title)]) +
+      group(sp('t-accent', '▸ Goal'), goalRow) +
+      group(sp('t-done', '✓ Just did'), s.lastTurn ? [esc(s.lastTurn)] : []) +
+      group(sp('t-waiting', '? Waiting on you'), s.questions.map(esc))
     )
   }
 
