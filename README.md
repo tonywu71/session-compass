@@ -66,7 +66,7 @@ One request runs at a time; a turn that ends meanwhile queues one more.
 <td width="60%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/update-cycle-dark.webp">
-  <img src="docs/assets/update-cycle-light.webp" alt="Sequence diagram: Claude Code sends turn.complete to the mod, which forks Claude with the summary prompt, gets a JSON reply, and stores a valid summary in the session state, which redraws the views; an invalid reply is dropped.">
+  <img src="docs/assets/update-cycle-light.webp" alt="Sequence diagram: Claude Code sends turn.complete to the mod, which forks Claude with the summary prompt, gets a JSON reply, and stores a valid summary in the session state, which redraws the band; an invalid reply is dropped.">
 </picture>
 </td>
 </tr>

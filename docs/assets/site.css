@@ -470,9 +470,7 @@ li::marker {
 .stage .t-term {
   background: transparent;
   font-size: 12px;
-}
-/* The band row spans the stage, like the real band spans the terminal. */
-.stage .t-term {
+  /* The band row spans the stage, like the real band spans the terminal. */
   width: auto;
 }
 .scroll {

@@ -22,8 +22,6 @@
   background: var(--t-bg);
   color: var(--t-fg);
   font: 13px / 1.5 var(--t-mono);
-}
-.t-term {
   width: calc(var(--cols, 110) * 1ch + 2ch);
   border-radius: 8px;
   padding: 8px 1ch;
@@ -73,9 +71,6 @@
 }
 .t-next {
   color: var(--t-next);
-}
-.t-working {
-  color: var(--t-working);
 }
 .t-b {
   font-weight: 700;
