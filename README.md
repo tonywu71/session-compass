@@ -15,12 +15,12 @@
 
 </div>
 
-<img src="docs/assets/demo.gif" alt="A Claude Code session that highlights the band above the prompt and the side pane that /compass opens." width="100%">
+<img src="docs/assets/readme-band.webp" alt="The band above the prompt: the current step, the session title, and one question waiting below them." width="100%">
 
-Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in two places:
+Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in a band above the prompt:
 
-- **The band above the prompt:** `◎ Now: <current step> · 3/5 done · <session title>`, the questions waiting for you, and a `[Details]` button that opens the side pane.
-- **The side pane:** the objective, the current and next steps, your open questions, and folds for finished steps, decisions and tasks for later.
+- **The first row:** `◎ Now: <current step> · <session title>`. The step comes first, so a narrow terminal cuts the title instead. The `◎` turns to `✻` while Claude works, and the row reads `✓ Objective met` once the session's goal is reached.
+- **One row per open question:** each question waiting for you, marked `?`.
 
 ## Install
 
@@ -39,44 +39,9 @@ claude plugin install session-compass@tonywu71-mods
 
 Needs [Claude Code](https://code.claude.com/docs/en/changelog) 2.1.287 or later.
 
-## Views
-
-<table>
-<tr>
-<td width="40%" valign="middle">
-
-**Side pane**
-
-Opens with `/compass` or the band's `[Details]` button. The current step, the next one and your open questions come first. Finished steps, decisions and tasks for later fold away.
-
-**Band above the prompt**
-
-Always on, one row. The current step comes first, so a narrow terminal cuts the title instead. The `◎` turns to `✻` while Claude works.
-
-</td>
-<td width="60%" align="center">
-<img src="docs/assets/readme-pane.webp" alt="The side pane: the objective and progress bar, NOW, NEXT, WAITING ON YOU, then the DONE, DECIDED and LATER folds." width="345">
-</td>
-</tr>
-<tr>
-<td colspan="2">
-<img src="docs/assets/readme-band.webp" alt="The band above the prompt: the current step, 2/5 done, the session title, 1 question waiting and the [Details] button." width="100%">
-</td>
-</tr>
-</table>
-
 ## Commands
 
-The band updates by itself after each turn.
-
-| Command or key | What it does |
-| --- | --- |
-| `/compass` | Opens the side pane. Instant: no model call. |
-| `/compass refresh` | Opens the pane and writes a new summary, which replaces the old one when it lands. Use it when the summary looks wrong. |
-| `ctrl+x` `tab`, then `enter` | Opens the pane from the prompt by pressing the band's `[Details]` button. |
-| `p` `d` `l` | In the pane, folds finished steps, decisions or tasks for later. |
-| `a` | In the pane, folds or unfolds all of them. |
-| `ctrl+x` `tab`, `esc` | Moves the focus between the band and the pane, or back to the prompt. |
+The band updates by itself after each turn. If the summary looks wrong, run `/compass` to write a new one.
 
 ## Color palettes
 
@@ -90,7 +55,7 @@ Open `/config` and pick Session Compass's **Color palette**, or set single color
 
 When a turn ends, the mod forks the session with `$.model.fork` and asks Claude for a JSON summary.
 
-It stores a valid reply in the session state, and Claude Code redraws the band and the pane. A bad reply is dropped and the old summary stays.
+It stores a valid reply in the session state, and Claude Code redraws the band. A bad reply is dropped and the old summary stays.
 
 One request runs at a time; a turn that ends meanwhile queues one more.
 
@@ -108,10 +73,10 @@ One request runs at a time; a turn that ends meanwhile queues one more.
 
 ## Limitations
 
-- One extra model call per turn, read from the warm prompt cache, with a reply of about 200 tokens.
-- Claude can misread the session. Run `/compass refresh` if the summary looks wrong.
-- `/clear` and `/resume` empty the views. After a rewind, they catch up at the next answered turn.
-- Draws in the terminal and the Desktop app. VS Code shows only the pane. `claude -p` and cloud sessions show nothing.
+- One extra model call per turn, read from the warm prompt cache, with a reply under 100 tokens.
+- Claude can misread the session. Run `/compass` if the summary looks wrong.
+- `/clear` and `/resume` empty the band. After a rewind, it catches up at the next answered turn.
+- Draws in the terminal and the Desktop app. VS Code, `claude -p` and cloud sessions show nothing.
 
 ## Develop
 
