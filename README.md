@@ -15,14 +15,14 @@
 
 </div>
 
-<img src="docs/assets/readme-band.webp" alt="The band above the prompt, with four labeled rows: Context, Goal, Just did and Waiting on you." width="100%">
+<img src="docs/assets/readme-band.webp" alt="The band above the prompt, with four labeled rows: Goal, Now, Just did and Waiting on you." width="100%">
 
 Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in a band above the prompt:
 
-- **`◎ Context`:** what the session is about, in a few words. The `◎` turns to `✻` while Claude works.
-- **`▸ Goal`:** what the session works toward now, on one line. The goal in progress is bold, then an arrow and the goal after it. It reads `✓ Done` once the work is finished.
+- **`◎ Goal`:** the outcome the session works toward, and the approach once one is chosen. The `◎` turns to `✻` while Claude works.
+- **`▸ Now`:** the step in progress, in bold, written as an `-ing` verb such as `Adding backoff with jitter`. Once the goal is reached, it reads `Goal reached` in green.
 - **`✓ Just did`:** what the last turn did.
-- **`? Waiting on you`:** each open question, written as its topic and the answers you can give: `Max retries: 3 / 5`.
+- **`? Waiting on you`:** each open question, verb first, with the answers you can give: `Pick max retries: 3 / 5`.
 
 A row with nothing to show is left out.
 

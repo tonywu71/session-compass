@@ -78,7 +78,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
         <div class="views-notes">
           <div>
             <h3>Band above the prompt</h3>
-            <p><strong>Always on.</strong> Four labeled rows, each with its own mark. <code>◎ Context</code> is what the session is about, and the ◎ turns to ✻ while Claude works. <code>▸ Goal</code> is one line: the goal in progress in bold, then an arrow and the goal after it. <code>✓ Just did</code> is what the last turn did. <code>? Waiting on you</code> lists each open question, with the answers you can give after a colon. A row with nothing to show is left out.</p>
+            <p><strong>Always on.</strong> Four labeled rows, each with its own mark. <code>◎ Goal</code> is the outcome the session works toward, and the ◎ turns to ✻ while Claude works. <code>▸ Now</code> is the step in progress, in bold, or <code>Goal reached</code> in green once it's done. <code>✓ Just did</code> is what the last turn did. <code>? Waiting on you</code> lists each open question, verb first, with the answers you can give after a colon. A row with nothing to show is left out.</p>
           </div>
         </div>
         <div class="scroll"><div class="t-term" id="term"></div></div>
@@ -117,7 +117,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
 <script src="assets/docs.js"></script>
 <script>
 const C = window.Compass;
-const STEPS = ['Find the S3 upload call sites', 'Wrap put_object in a retry', 'Add backoff with jitter', 'Test with a flaky S3 mock', 'Document the retry policy'];
+const STEPS = ['Finding the S3 upload call sites', 'Wrapping put_object in a retry', 'Adding backoff with jitter', 'Testing with a flaky S3 mock', 'Documenting the retry policy'];
 const DID = ['Found the S3 upload call sites', 'Wrapped put_object in a retry', 'Added backoff with jitter', 'Tested with a flaky S3 mock', 'Documented the retry policy'];
 const FIRST_TURN = 2;
 const START = () => ({ step: 2 });
@@ -127,15 +127,15 @@ const $ = id => document.getElementById(id);
 // The question about retries is answered at step 4.
 function summary() {
   return {
-    title: 'Uploader retries', turn: FIRST_TURN + S.step,
-    goals: STEPS.slice(S.step, S.step + 2), lastTurn: DID[S.step - 1] ?? '', isDone: S.step === STEPS.length,
-    questions: S.step < 4 ? ['Max retries: 3 / 5'] : [],
+    goal: 'Make S3 uploads survive 503s, with retries and backoff', turn: FIRST_TURN + S.step,
+    now: STEPS[S.step] ?? '', lastTurn: DID[S.step - 1] ?? '', isDone: S.step === STEPS.length,
+    questions: S.step < 4 ? ['Pick max retries: 3 / 5'] : [],
   };
 }
 function render() {
   const s = summary();
   $('term').innerHTML = C.band(s) + '<div class="t-prompt">❯</div>';
-  $('turn-label').textContent = S.step === STEPS.length ? `turn ${s.turn}, objective met` : `turn ${s.turn}, step ${S.step + 1} of ${STEPS.length}`;
+  $('turn-label').textContent = S.step === STEPS.length ? `turn ${s.turn}, goal reached` : `turn ${s.turn}, step ${S.step + 1} of ${STEPS.length}`;
   const prev = document.querySelector('[data-act="prev"]'), next = document.querySelector('[data-act="next"]');
   const focused = document.activeElement;
   prev.disabled = S.step === 0;

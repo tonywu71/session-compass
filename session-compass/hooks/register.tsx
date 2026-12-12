@@ -16,7 +16,7 @@ const PALETTES: Record<string, Colors> = {
 // Wide enough for the longest label, "? Waiting on you", and two spaces.
 const LABEL_COLUMNS = 18
 
-const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-6' })
+const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-7' })
 // Main-loop turns started from a prompt, how many of them had ended with an answer when the
 // last answered turn ended, and how many the stored summary covers. Counting at turn.start, not
 // at Enter, keeps a prompt queued behind a running turn out of that turn's summary.
@@ -29,16 +29,16 @@ const lastAnswer = atom({ plugin: 'session-compass', key: 'lastAnswer' } as cons
 const ANSWER_CHARS = 4000
 
 const SUMMARY_PROMPT = `Summarize where this session stands. Reply with JSON only, no prose, in this shape:
-{"title": string, "goals": string[], "lastTurn": string, "questions": string[], "isDone": boolean}
+{"goal": string, "now": string, "lastTurn": string, "questions": string[], "isDone": boolean}
 
 Rules:
-- title: what the session is about, in 2 to 4 words, like a project name. A new subject replaces it; a step on the same subject does not.
-- goals: what the session is working toward now, the one in progress first, then what follows, max 2. Verb first, no articles, at most 6 words each, like "Add idempotency key to charge". A goal is work the user would recognize, often several turns long. Never write a goal about waiting for the user: that belongs in questions. Empty when isDone.
+- goal: the outcome the session works toward, verb first, with the approach once one is chosen, at most 15 words, like "Make S3 uploads survive 503s, with retries and backoff". A new subject replaces it; a step toward the same outcome does not.
+- now: the step in progress, as an -ing verb, no articles, at most 8 words, like "Adding backoff with jitter". Never a step that waits on the user: that belongs in questions. Empty when isDone.
 - lastTurn: what the last turn did, verb first in the past tense, no articles, at most 8 words, like "Traced race to webhook retry handler".
-- questions: open questions still waiting on the user, newest first, max 3. When the list is full, drop the oldest. Write each as its topic, a colon, then the answers the user can give, like "Refund 14 duplicates: now / after fix". Never invent answers: a question with no clear set of answers stays a short question with no articles, like "Which S3 bucket has eval set?".
-- isDone: true when the session's work is finished and no goal is in progress.
-Copy the title, each goal and each question from the previous summary word for word while it still holds.
-Trust the conversation over the previous summary: drop goals it finished and questions it answered or replaced. Keep earlier ones it no longer mentions.`
+- questions: open questions still waiting on the user, newest first, max 3. When the list is full, drop the oldest. Write each verb first, as what the user must decide or do, then a colon and the answers they can give, like "Pick max retries: 3 / 5". Never invent answers: a question with no clear set of answers is only the verb-first ask, no articles, like "Name S3 bucket for eval set".
+- isDone: true when the goal is reached and nothing is left to do.
+Copy the goal and each question from the previous summary word for word while it still holds.
+Trust the conversation over the previous summary: drop questions it answered or replaced. Keep earlier ones it no longer mentions.`
 
 let inflight: Promise<void> | null = null
 let isPending = false
@@ -119,11 +119,11 @@ export function parseSummary(text: string): Summary | null {
   } catch {
     return null
   }
-  const title = _text(raw.title)
-  if (title === '') return null
+  const goal = _text(raw.goal)
+  if (goal === '') return null
   return {
-    title,
-    goals: _strings(raw.goals, 2),
+    goal,
+    now: _text(raw.now),
     lastTurn: _text(raw.lastTurn),
     questions: _strings(raw.questions, 3),
     isDone: raw.isDone === true,
@@ -204,41 +204,37 @@ export const register: Register = (on, options) => {
     const { Box, Text } = ui
     // A finished session followed by a prompt no summary has covered yet is old news.
     const isAwaiting = value.isDone && (await read($, prompts)) > (await read($, coveredPrompts))
-    const [goal, nextGoal] = value.goals
-    let goalRow: RenderChildren[] = []
-    if (goal !== undefined)
-      goalRow = [
-        <Text>
-          <Text bold dimColor>
-            {goal}
-          </Text>
-          {nextGoal !== undefined && <Text dimColor>{`  →  ${nextGoal}`}</Text>}
+    let nowRow: RenderChildren[] = []
+    if (isAwaiting)
+      nowRow = [
+        <Text bold dimColor>
+          New request
         </Text>,
       ]
-    if (value.isDone)
-      goalRow = [
-        isAwaiting ? (
-          <Text bold dimColor>
-            New request
-          </Text>
-        ) : (
-          <Text color={colors.done} bold>
-            ✓ Done
-          </Text>
-        ),
+    else if (value.isDone)
+      nowRow = [
+        <Text color={colors.done} bold>
+          Goal reached
+        </Text>,
       ]
-    const context = e.props.isWorking ? (
+    else if (value.now !== '')
+      nowRow = [
+        <Text bold dimColor>
+          {value.now}
+        </Text>,
+      ]
+    const goalLabel = e.props.isWorking ? (
       <Text>
         <Text color={colors.working}>✻</Text>
-        <Text dimColor> Context</Text>
+        <Text dimColor> Goal</Text>
       </Text>
     ) : (
-      <Text dimColor>◎ Context</Text>
+      <Text dimColor>◎ Goal</Text>
     )
     return (
       <Box flexDirection="column">
-        {_group(ui, context, [<Text dimColor>{value.title}</Text>])}
-        {_group(ui, <Text color={colors.accent}>▸ Goal</Text>, goalRow)}
+        {_group(ui, goalLabel, [<Text dimColor>{value.goal}</Text>])}
+        {_group(ui, <Text color={colors.accent}>▸ Now</Text>, nowRow)}
         {value.lastTurn !== '' &&
           _group(ui, <Text color={colors.done}>✓ Just did</Text>, [<Text dimColor>{value.lastTurn}</Text>])}
         {_group(

@@ -2,6 +2,20 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-12
+
+### Changed
+
+- The band's top two rows say what the session is for and what it is doing now. `◎ Goal` (it was `◎ Context`) is the outcome the session works toward, and the approach once one is chosen, such as `Make S3 uploads survive 503s, with retries and backoff`. `▸ Now` (it was `▸ Goal`) is the step in progress, written as an `-ing` verb, such as `Adding backoff with jitter`.
+- Once the goal is reached, `▸ Now` reads `Goal reached` in green. It was `✓ Done`, which looked like the `✓ Just did` row.
+- Each question in `? Waiting on you` starts with a verb, such as `Pick max retries: 3 / 5`.
+- **Accent color** now colors `▸ Now`, and **Done color** colors `Goal reached`.
+- The summary fields `title` and `goals` are now `goal` and `now`. A summary stored by an older version is dropped, so the band stays empty until the next answered turn or `/compass`.
+
+### Removed
+
+- The goal after the current one, and the arrow before it.
+
 ## [0.5.0] - 2026-12-12
 
 ### Removed

@@ -1,6 +1,6 @@
 export type Summary = {
-  title: string
-  goals: string[]
+  goal: string
+  now: string
   lastTurn: string
   questions: string[]
   isDone: boolean

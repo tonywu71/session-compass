@@ -1,7 +1,7 @@
 {
   "name": "session-compass",
-  "version": "0.5.0",
-  "description": "Keeps the session's context, current goals, last step and your open questions in view, in a band above the prompt",
+  "version": "0.6.0",
+  "description": "Keeps the session's goal, the step in progress, the last step and your open questions in view, in a band above the prompt",
   "author": { "name": "Tony Wu" },
   "homepage": "https://tonywu71.github.io/session-compass/",
   "repository": "https://github.com/tonywu71/session-compass",
@@ -19,13 +19,13 @@
     "accentColor": {
       "type": "string",
       "title": "Accent color",
-      "description": "Color for the band's ▸ Goal label. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "description": "Color for the band's ▸ Now label. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
       "default": ""
     },
     "doneColor": {
       "type": "string",
       "title": "Done color",
-      "description": "Color for the band's ✓ Just did label and for ✓ Done. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
+      "description": "Color for the band's ✓ Just did label and for Goal reached. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
       "default": ""
     },
     "waitingColor": {
