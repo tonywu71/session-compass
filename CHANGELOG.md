@@ -2,6 +2,12 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The band's values (context, goal, last turn and questions) are now grey, like Claude Code's own status line, so the colored labels lead each row. The goal stays bold, and the next goal stays blue.
+
 ## [0.4.0] - 2026-12-12
 
 ### Changed

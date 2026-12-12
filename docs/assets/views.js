@@ -13,13 +13,17 @@
   function band(s) {
     const [goal, nextGoal] = s.goals
     let goalRow = []
-    if (goal) goalRow = [sp('t-b', esc(goal)) + (nextGoal ? `${sp('t-d', '  →  ')}${sp('t-next', esc(nextGoal))}` : '')]
+    if (goal)
+      goalRow = [sp('t-b t-d', esc(goal)) + (nextGoal ? `${sp('t-d', '  →  ')}${sp('t-next', esc(nextGoal))}` : '')]
     if (s.isDone) goalRow = [sp('t-done t-b', '✓ Done')]
     return (
-      group(sp('t-d', '◎ Context'), [esc(s.title)]) +
+      group(sp('t-d', '◎ Context'), [sp('t-d', esc(s.title))]) +
       group(sp('t-accent', '▸ Goal'), goalRow) +
-      group(sp('t-done', '✓ Just did'), s.lastTurn ? [esc(s.lastTurn)] : []) +
-      group(sp('t-waiting', '? Waiting on you'), s.questions.map(esc))
+      group(sp('t-done', '✓ Just did'), s.lastTurn ? [sp('t-d', esc(s.lastTurn))] : []) +
+      group(
+        sp('t-waiting', '? Waiting on you'),
+        s.questions.map((question) => sp('t-d', esc(question))),
+      )
     )
   }
 
