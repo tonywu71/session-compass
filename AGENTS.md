@@ -6,7 +6,7 @@ Session Compass = Claude Code mod. All logic in `session-compass/hooks/register.
 
 - `just check`: validate manifests, lint, format check, tests. Same as CI.
 - `just format`: fix format + fixable lint issues (Biome).
-- After visual change: re-record demo from sibling `session-compass-demo` repo (see its README).
+- After visual change: retake `docs/assets/readme-band.webp`.
 
 ## Versions and releases
 

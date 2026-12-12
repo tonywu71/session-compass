@@ -90,7 +90,7 @@ just format                             # fix the format and lint issues
 
 If the mod is also installed from the marketplace, the session runs that copy instead. Disable it while you test with `claude plugin disable session-compass@tonywu71-mods`.
 
-The docs site is plain HTML in `docs/`. The demo GIF and MP4 are recorded with [session-compass-demo](https://github.com/tonywu71/session-compass-demo).
+The docs site is plain HTML in `docs/`.
 
 ## License
 

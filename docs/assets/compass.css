@@ -1,10 +1,9 @@
-/* Shared styles for the docs and the demo: a terminal drawn in character cells, in the Claude Code dark theme. */
+/* Styles for the docs: a terminal drawn in character cells, in the Claude Code dark theme. */
 :root {
   --t-bg: #24262f;
   --t-fg: #dcdfe4;
   --t-dim: #8a8e9a;
   --t-line: #3e414c;
-  --t-sel: #30333e;
   --t-blue: #7aa2f7;
   --t-amber: #e0af68;
   --t-violet: #bb9af7;
@@ -28,18 +27,10 @@
   border-radius: 8px;
   padding: 8px 1ch;
 }
-.t-l {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  min-height: 1.5em;
-}
 .t-nowrap {
   white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.t-sp {
-  height: 1.5em;
 }
 .t-hang {
   display: grid;
@@ -47,9 +38,6 @@
 }
 .t-d {
   color: var(--t-dim);
-}
-.t-green {
-  color: var(--t-green);
 }
 
 /* Role colors, as the mod's palettes set them. Ember is the default on :root; a data-palette ancestor swaps roles. */
@@ -86,28 +74,9 @@
 .t-b {
   font-weight: 700;
 }
-.t-echo {
-  background: var(--t-sel);
-}
 .t-prompt {
   border-top: 1px solid var(--t-line);
   margin-top: 6px;
   padding-top: 2px;
   color: var(--t-dim);
-}
-.t-flash {
-  animation: t-flash 900ms ease-out;
-}
-@keyframes t-flash {
-  from {
-    background: color-mix(in srgb, var(--t-blue) 22%, transparent);
-  }
-  to {
-    background: transparent;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .t-flash {
-    animation: none;
-  }
 }

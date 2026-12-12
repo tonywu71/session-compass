@@ -1,12 +1,10 @@
 // Draws the Session Compass band as HTML, the same way the mod draws it in the terminal.
-// Used by the docs pages, and by the session-compass-demo repository to record the GIF.
+// Used by the docs pages.
 ;(() => {
   const esc = (text) =>
     String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
   const sp = (cls, text) => `<span class="${cls}">${text}</span>`
-  const line = (html) => `<div class="t-l">${html}</div>`
   const hang = (glyph, body) => `<div class="t-hang"><span>${glyph}</span><span>${body}</span></div>`
-  const SP = '<div class="t-sp"></div>'
 
   // awaiting: a new prompt arrived after the objective was met, and no turn has answered it yet.
   function band(s, { working = false, awaiting = false } = {}) {
@@ -21,5 +19,5 @@
     return `<div class="t-nowrap">${first}</div>${questions.join('')}`
   }
 
-  window.Compass = { band, esc, sp, line, hang, SP }
+  window.Compass = { band, esc }
 })()
