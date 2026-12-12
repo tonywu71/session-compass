@@ -2,6 +2,20 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The band is now the whole mod. Its first row reads `◎ Now: <current step> · <session title>`, and each open question gets its own row below it.
+- `/compass` writes a new summary. `/compass refresh` does the same.
+- The summary has four fields: `title`, `now`, `questions` and `isDone`. The reply is shorter, so each turn's extra model call costs less.
+
+### Removed
+
+- The side pane, the band's `[Details]` button and the keys `p`, `d`, `l` and `a`.
+- The objective heading, the progress bar, the done count, NEXT, the last-turn line, and the DONE, DECIDED and LATER folds.
+- The **Next color** setting, which colored only removed sections.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
