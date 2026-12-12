@@ -34,12 +34,6 @@
       "description": "Color for the band's ? Waiting on you label. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
       "default": ""
     },
-    "nextColor": {
-      "type": "string",
-      "title": "Next color",
-      "description": "Color for the goal after the current one. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
-      "default": ""
-    },
     "workingColor": {
       "type": "string",
       "title": "Working color",

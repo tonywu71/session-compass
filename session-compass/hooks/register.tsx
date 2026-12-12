@@ -4,14 +4,14 @@ import { atom, read, update } from 'claude-code'
 import type { Summary } from '../types'
 
 // Theme colors, so each palette follows the person's light or dark theme.
-type Colors = { accent: string; done: string; waiting: string; next: string; working: string }
-const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', next: 'suggestion', working: 'claude' }
+type Colors = { accent: string; done: string; waiting: string; working: string }
+const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', working: 'claude' }
 const PALETTES: Record<string, Colors> = {
   ember: EMBER,
-  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', next: 'planMode', working: 'suggestion' },
-  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', next: 'suggestion', working: 'planMode' },
-  dusk: { accent: 'merged', done: 'success', waiting: 'warning', next: 'suggestion', working: 'merged' },
-  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', next: 'inactive', working: 'inactive' },
+  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', working: 'suggestion' },
+  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', working: 'planMode' },
+  dusk: { accent: 'merged', done: 'success', waiting: 'warning', working: 'merged' },
+  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', working: 'inactive' },
 }
 // Wide enough for the longest label, "? Waiting on you", and two spaces.
 const LABEL_COLUMNS = 18
@@ -212,8 +212,7 @@ export const register: Register = (on, options) => {
           <Text bold dimColor>
             {goal}
           </Text>
-          {nextGoal !== undefined && <Text dimColor>{'  →  '}</Text>}
-          {nextGoal !== undefined && <Text color={colors.next}>{nextGoal}</Text>}
+          {nextGoal !== undefined && <Text dimColor>{`  →  ${nextGoal}`}</Text>}
         </Text>,
       ]
     if (value.isDone)

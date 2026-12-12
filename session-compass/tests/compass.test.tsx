@@ -92,7 +92,6 @@ test('/compass forks once and the band shows the context, the goals on one line,
     'Lance migration',
     '▸ Goal',
     'Swap reader',
-    'Benchmark throughput',
     '✓ Just did',
     'Read parquet reader',
     '? Waiting on you',
@@ -136,7 +135,6 @@ test('the palette setting recolors the band', { options: { palette: 'lagoon' } }
 
 const ROLE_OPTIONS = {
   accentColor: '#000001',
-  nextColor: '#000002',
   waitingColor: '#000003',
   doneColor: '#000004',
   workingColor: '#000005',
@@ -147,7 +145,7 @@ test('each color setting recolors its own role', { options: ROLE_OPTIONS }, asyn
   await $.command.run(COMMAND)
   const colors = []
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  for (const role of [/^▸ Goal$/, /^Benchmark throughput$/, /^\? Waiting on you$/, /^✓ Just did$/])
+  for (const role of [/^▸ Goal$/, /^\? Waiting on you$/, /^✓ Just did$/])
     colors.push((await band.find({ type: 'Text', text: role }))?.props.color)
   await band.unmount()
   const working = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true }, surface: 'terminal' })
