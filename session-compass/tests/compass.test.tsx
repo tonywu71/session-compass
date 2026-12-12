@@ -5,7 +5,7 @@ import { expect, test } from 'claude-code/testing'
 import { parseSummary } from '../hooks/register'
 
 const reply = (title: string, now: string) => `Here you go:
-{"title": "${title}", "now": "${now}", "next": "Benchmark throughput", "questions": ["JSONL fallback: keep / drop"], "isDone": false}`
+{"title": "${title}", "goals": ["${now}", "Benchmark throughput"], "lastTurn": "Read parquet reader", "questions": ["JSONL fallback: keep / drop"], "isDone": false}`
 const REPLY = reply('Lance migration', 'Swap reader')
 
 const USAGE = { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
@@ -45,15 +45,15 @@ async function settle(isDone: () => boolean): Promise<void> {
 }
 
 test('parseSummary flattens newlines in a field', () => {
-  const value = parseSummary('{"title": "Ship", "now": "Fix reader.\\nAdd test."}')
-  expect(value?.now).toBe('Fix reader. Add test.')
+  const value = parseSummary('{"title": "Ship", "lastTurn": "Fixed reader.\\nAdded test."}')
+  expect(value?.lastTurn).toBe('Fixed reader. Added test.')
 })
 
 test('parseSummary keeps valid JSON and drops garbage', () => {
   expect(parseSummary(REPLY)).toEqual({
     title: 'Lance migration',
-    now: 'Swap reader',
-    next: 'Benchmark throughput',
+    goals: ['Swap reader', 'Benchmark throughput'],
+    lastTurn: 'Read parquet reader',
     questions: ['JSONL fallback: keep / drop'],
     isDone: false,
   })
@@ -74,7 +74,7 @@ test('parseSummary keeps the newest questions of a full list, which the prompt p
   expect(parseSummary('{"title": "Ship", "questions": ["d", "c", "b", "a"]}')?.questions).toEqual(['d', 'c', 'b'])
 })
 
-test('/compass forks once and the band shows the step, the title, the next step and each question', async ($, on) => {
+test('/compass forks once and the band shows the context, the goals, the last turn and each question', async ($, on) => {
   let forks = 0
   on('command.register', () => ({ value: { command: 'compass' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -86,25 +86,33 @@ test('/compass forks once and the band shows the step, the title, the next step 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   expect(forks).toBe(1)
-  expect(await bandText($, /Swap reader/)).toBe('◎ Now: Swap reader  ·  Lance migration')
-  expect(await bandText($, /^Next: /)).toBe('Next: Benchmark throughput')
-  expect(await bandText($, /JSONL fallback/)).toBe('JSONL fallback: keep / drop')
+  for (const text of [
+    'Context',
+    'Lance migration',
+    'Goal',
+    'Swap reader',
+    'Benchmark throughput',
+    'Just did',
+    'Read parquet reader',
+    'Waiting on you',
+    'JSONL fallback: keep / drop',
+  ])
+    expect(await bandText($, new RegExp(`^${text}$`))).toBe(text)
 })
 
-test('a summary with no step draws the bare title in the band, and no next step', async ($, on) => {
-  const text = '{"title": "Ship", "next": "Write the docs"}'
-  on('model.fork', () => ({ value: { isAnswered: true, text, usage: USAGE } }) as const)
+test('a summary with only a title draws the Context row alone', async ($, on) => {
+  on('model.fork', () => ({ value: { isAnswered: true, text: '{"title": "Ship"}', usage: USAGE } }) as const)
   await $.command.run(COMMAND)
-  expect(await bandText($, /Ship/)).toBe('Ship')
-  expect(await bandText($, /^Next: /)).toBe(undefined)
+  expect(await bandText($, /^Ship$/)).toBe('Ship')
+  expect(await bandText($, /^(Goal|Just did|Waiting on you)$/)).toBe(undefined)
 })
 
-// The color of the band's ◎ glyph.
+// The color of the band's Goal label.
 async function glyphColor($: Engine, on: On): Promise<unknown> {
   on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const color = (await band.find({ type: 'Text', text: /^◎$/ }))?.props.color
+  const color = (await band.find({ type: 'Text', text: /^Goal$/ }))?.props.color
   await band.unmount()
   return color
 }
@@ -117,30 +125,22 @@ test('the palette setting recolors the band', { options: { palette: 'lagoon' } }
   expect(await glyphColor($, on)).toBe('planMode')
 })
 
-const ROLE_OPTIONS = {
-  accentColor: '#000001',
-  nextColor: '#000002',
-  waitingColor: '#000003',
-  workingColor: '#000004',
-  doneColor: '#000005',
-}
+const ROLE_OPTIONS = { accentColor: '#000001', nextColor: '#000002', waitingColor: '#000003', doneColor: '#000005' }
 test('each color setting recolors its own role', { options: ROLE_OPTIONS }, async ($, on) => {
   let text: string = REPLY
   on('model.fork', () => ({ value: { isAnswered: true, text, usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   const colors = []
-  const idle = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  for (const glyph of [/^◎$/, /^▸$/, /^\?$/]) colors.push((await idle.find({ type: 'Text', text: glyph }))?.props.color)
-  await idle.unmount()
-  const working = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true }, surface: 'terminal' })
-  colors.push((await working.find({ type: 'Text', text: /^✻$/ }))?.props.color)
-  await working.unmount()
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  for (const role of [/^Goal$/, /^Benchmark throughput$/, /^Waiting on you$/, /^Just did$/])
+    colors.push((await band.find({ type: 'Text', text: role }))?.props.color)
+  await band.unmount()
+  expect(colors).toEqual(Object.values(ROLE_OPTIONS))
   text = '{"title": "Docs", "isDone": true}'
   await $.command.run(COMMAND)
   const met = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  colors.push((await met.find({ type: 'Text', text: /^✓ Done$/ }))?.props.color)
+  expect((await met.find({ type: 'Text', text: /^✓ Done$/ }))?.props.color).toBe(ROLE_OPTIONS.doneColor)
   await met.unmount()
-  expect(colors).toEqual(Object.values(ROLE_OPTIONS))
 })
 
 test(
@@ -191,8 +191,8 @@ test('a turn that ends during a fork queues one more run and the waiting caller 
 })
 
 test('a met objective shows "New request" from a new turn until an answered turn is summarized', async ($, on) => {
-  // A done summary that still names steps must not draw them.
-  const done = '{"title": "Docs", "now": "Write docs", "next": "Publish", "isDone": true}'
+  // A done summary that still names goals must not draw them.
+  const done = '{"title": "Docs", "goals": ["Write docs", "Publish"], "isDone": true}'
   let forks = 0
   on('command.register', () => ({ value: { command: 'compass' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -206,13 +206,13 @@ test('a met objective shows "New request" from a new turn until an answered turn
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   const state = () => bandText($, /✓ Done|New request/)
-  expect(await state()).toBe('✓ Done  ·  Docs')
-  expect(await bandText($, /^Next: /)).toBe(undefined)
+  expect(await state()).toBe('✓ Done')
+  expect(await bandText($, /^(Write docs|Publish)$/)).toBe(undefined)
 
   // The new request's turn dies on an API error: no summary covers it, even after a manual refresh.
   await $.turn.start({ text: 'now rename the command', turnId: 'a' })
-  expect(await state()).toBe('◎ New request  ·  Docs')
-  expect(await bandText($, /^Next: /)).toBe(undefined)
+  expect(await state()).toBe('New request')
+  expect(await bandText($, /^(Write docs|Publish)$/)).toBe(undefined)
   await $.turn.complete({ ...TURN_END, reason: 'error', turnId: 'a' })
   await $.command.run(COMMAND)
   expect(await state()).toContain('New request')

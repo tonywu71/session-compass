@@ -4,17 +4,19 @@ import { atom, read, update } from 'claude-code'
 import type { Summary } from '../types'
 
 // Theme colors, so each palette follows the person's light or dark theme.
-type Colors = { accent: string; done: string; waiting: string; next: string; working: string }
-const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', next: 'suggestion', working: 'claude' }
+type Colors = { accent: string; done: string; waiting: string; next: string }
+const EMBER: Colors = { accent: 'claude', done: 'success', waiting: 'warning', next: 'suggestion' }
 const PALETTES: Record<string, Colors> = {
   ember: EMBER,
-  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', next: 'planMode', working: 'suggestion' },
-  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', next: 'suggestion', working: 'planMode' },
-  dusk: { accent: 'merged', done: 'success', waiting: 'warning', next: 'suggestion', working: 'merged' },
-  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', next: 'inactive', working: 'inactive' },
+  harbor: { accent: 'suggestion', done: 'success', waiting: 'warning', next: 'planMode' },
+  lagoon: { accent: 'planMode', done: 'success', waiting: 'claude', next: 'suggestion' },
+  dusk: { accent: 'merged', done: 'success', waiting: 'warning', next: 'suggestion' },
+  quiet: { accent: 'text', done: 'inactive', waiting: 'warning', next: 'inactive' },
 }
+// Wide enough for the longest label, "Waiting on you", and a space.
+const LABEL_COLUMNS = 16
 
-const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-5' })
+const summary = atom({ plugin: 'session-compass', key: 'summary' } as const, null, { shape: 'summary-6' })
 // Main-loop turns started from a prompt, how many of them had ended with an answer when the
 // last answered turn ended, and how many the stored summary covers. Counting at turn.start, not
 // at Enter, keeps a prompt queued behind a running turn out of that turn's summary.
@@ -27,23 +29,23 @@ const lastAnswer = atom({ plugin: 'session-compass', key: 'lastAnswer' } as cons
 const ANSWER_CHARS = 4000
 
 const SUMMARY_PROMPT = `Summarize where this session stands. Reply with JSON only, no prose, in this shape:
-{"title": string, "now": string, "next": string, "questions": string[], "isDone": boolean}
+{"title": string, "goals": string[], "lastTurn": string, "questions": string[], "isDone": boolean}
 
 Rules:
-- title: the user's current main goal in 2 to 4 words, like a project name. A new goal replaces it; a step toward the same goal does not.
-- now: the step in progress toward that goal. Verb first, no articles, at most 6 words, like "Add idempotency key to charge". A step is work the user would recognize, often several turns long. Empty when isDone.
-- next: the step that follows now, in the same form. Empty when the conversation does not make it clear, or when isDone.
+- title: what the session is about, in 2 to 4 words, like a project name. A new subject replaces it; a step on the same subject does not.
+- goals: what the session is working toward now, the one in progress first, then what follows, max 2. Verb first, no articles, at most 6 words each, like "Add idempotency key to charge". A goal is work the user would recognize, often several turns long. Never write a goal about waiting for the user: that belongs in questions. Empty when isDone.
+- lastTurn: what the last turn did, verb first in the past tense, no articles, at most 8 words, like "Traced race to webhook retry handler".
 - questions: open questions still waiting on the user, newest first, max 3. When the list is full, drop the oldest. Write each as its topic, a colon, then the answers the user can give, like "Refund 14 duplicates: now / after fix". Never invent answers: a question with no clear set of answers stays a short question with no articles, like "Which S3 bucket has eval set?".
-- isDone: true when the goal is met and no step is in progress.
-Copy the title, now, next and each question from the previous summary word for word while it still holds.
-Trust the conversation over the previous summary: drop questions the conversation answered or replaced. Keep earlier ones it no longer mentions.`
+- isDone: true when the session's work is finished and no goal is in progress.
+Copy the title, each goal and each question from the previous summary word for word while it still holds.
+Trust the conversation over the previous summary: drop goals it finished and questions it answered or replaced. Keep earlier ones it no longer mentions.`
 
 let inflight: Promise<void> | null = null
 let isPending = false
 // Bumped when the conversation changes, so a fork started before a /clear does not write its old summary after it.
 let generation = 0
 
-// The band draws each field on one row, so a newline inside a field would break it.
+// A newline inside a field would break the band's rows.
 function _text(value: unknown): string {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 }
@@ -121,27 +123,27 @@ export function parseSummary(text: string): Summary | null {
   if (title === '') return null
   return {
     title,
-    now: _text(raw.now),
-    next: _text(raw.next),
+    goals: _strings(raw.goals, 2),
+    lastTurn: _text(raw.lastTurn),
     questions: _strings(raw.questions, 3),
     isDone: raw.isDone === true,
   }
 }
 
 type Ui = ReturnType<EngineInterface['ui']['resolve']>
-// A glyph column beside a growing text column, so wrapped lines keep their indent.
-function _hang(ui: Ui, glyph: RenderChildren, body: RenderChildren): RenderChildren {
-  const { Box } = ui
-  return (
+// One label and its items, one row each: the label on the first row only, and wrapped lines keep the indent.
+function _group(ui: Ui, label: string, color: string, items: RenderChildren[]): RenderChildren {
+  const { Box, Text } = ui
+  return items.map((item, index) => (
     <Box>
-      <Box width={2} flexShrink={0}>
-        {glyph}
+      <Box width={LABEL_COLUMNS} flexShrink={0}>
+        {index === 0 && <Text color={color}>{label}</Text>}
       </Box>
       <Box flexGrow={1} flexShrink={1}>
-        {body}
+        {item}
       </Box>
     </Box>
-  )
+  ))
 }
 
 // The chosen palette, with each non-empty `<role>Color` setting (a theme color or a raw color like #ff8800) on top.
@@ -194,58 +196,37 @@ export const register: Register = (on, options) => {
     return { text: 'Asked Claude for a new summary. The band keeps the old one if the reply is not valid.' }
   })
 
-  // Band: a first row with the current step and then the title, so truncation cuts the title first. Below it,
-  // a Next row and one row per open question, each wrapping with a hanging indent.
+  // Band: four labeled groups, in the order a person returning to the session reads them.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const value = await read($, summary)
     if (e.props.hasSurvey || value === null) return next(e)
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
-    const glyph = e.props.isWorking ? (
-      <Text color={colors.working}>✻</Text>
-    ) : (
-      <Text color={colors.accent} bold>
-        ◎
-      </Text>
-    )
-    // A met objective followed by a prompt no summary has covered yet is old news.
+    // A finished session followed by a prompt no summary has covered yet is old news.
     const isAwaiting = value.isDone && (await read($, prompts)) > (await read($, coveredPrompts))
-    const hasCurrentStep = !value.isDone && value.now !== ''
+    let goals: RenderChildren[] = value.goals.map((goal, index) =>
+      index === 0 ? <Text bold>{goal}</Text> : <Text color={colors.next}>{goal}</Text>,
+    )
+    if (value.isDone)
+      goals = [
+        isAwaiting ? (
+          <Text bold>New request</Text>
+        ) : (
+          <Text color={colors.done} bold>
+            ✓ Done
+          </Text>
+        ),
+      ]
     return (
       <Box flexDirection="column">
-        <Text wrap="truncate-end">
-          {value.isDone && !isAwaiting && (
-            <Text color={colors.done} bold>
-              ✓ Done
-            </Text>
-          )}
-          {isAwaiting && (
-            <Text>
-              {glyph} <Text bold>New request</Text>
-            </Text>
-          )}
-          {hasCurrentStep && (
-            <Text>
-              {glyph} <Text dimColor>Now: </Text>
-              <Text bold>{value.now}</Text>
-            </Text>
-          )}
-          <Text dimColor>
-            {hasCurrentStep || value.isDone ? '  ·  ' : ''}
-            {value.title}
-          </Text>
-        </Text>
-        {hasCurrentStep &&
-          value.next !== '' &&
-          _hang(ui, <Text color={colors.next}>▸</Text>, <Text color={colors.next}>Next: {value.next}</Text>)}
-        {value.questions.map((question) =>
-          _hang(
-            ui,
-            <Text color={colors.waiting} bold>
-              ?
-            </Text>,
-            <Text>{question}</Text>,
-          ),
+        {_group(ui, 'Context', 'inactive', [<Text>{value.title}</Text>])}
+        {_group(ui, 'Goal', colors.accent, goals)}
+        {value.lastTurn !== '' && _group(ui, 'Just did', colors.done, [<Text>{value.lastTurn}</Text>])}
+        {_group(
+          ui,
+          'Waiting on you',
+          colors.waiting,
+          value.questions.map((question) => <Text>{question}</Text>),
         )}
       </Box>
     )
