@@ -31,8 +31,8 @@ const SUMMARY_PROMPT = `Summarize where this session stands. Reply with JSON onl
 
 Rules:
 - title: the user's current main goal in 2 to 4 words, like a project name. A new goal replaces it; a step toward the same goal does not.
-- now: the step in progress toward that goal, under 8 words. A step is work the user would recognize, often several turns long. Empty when isDone.
-- questions: open questions still waiting on the user, newest first, max 3. When the list is full, drop the oldest.
+- now: the step in progress toward that goal. Verb first, no articles, at most 6 words, like "Add idempotency key to charge". A step is work the user would recognize, often several turns long. Empty when isDone.
+- questions: open questions still waiting on the user, newest first, max 3. When the list is full, drop the oldest. Write each as its topic, a colon, then the answers the user can give, like "Refund 14 duplicates: now / after fix". Never invent answers: a question with no clear set of answers stays a short question with no articles, like "Which S3 bucket has eval set?".
 - isDone: true when the goal is met and no step is in progress.
 Copy the title, now and each question from the previous summary word for word while it still holds.
 Trust the conversation over the previous summary: drop questions the conversation answered or replaced. Keep earlier ones it no longer mentions.`
@@ -223,8 +223,7 @@ export const register: Register = (on, options) => {
           )}
           {hasCurrentStep && (
             <Text>
-              {glyph} <Text dimColor>Now: </Text>
-              <Text bold>{value.now}</Text>
+              {glyph} <Text bold>{value.now}</Text>
             </Text>
           )}
           <Text dimColor>

@@ -19,8 +19,8 @@
 
 Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in a band above the prompt:
 
-- **The first row:** `◎ Now: <current step> · <session title>`. The step comes first, so a narrow terminal cuts the title instead. The `◎` turns to `✻` while Claude works, and the row reads `✓ Objective met` once the session's goal is reached.
-- **One row per open question:** each question waiting for you, marked `?`.
+- **The first row:** `◎ <current step> · <session title>`. The step comes first, so a narrow terminal cuts the title instead. The `◎` turns to `✻` while Claude works, and the row reads `✓ Objective met` once the session's goal is reached.
+- **One row per open question:** each question waiting for you, marked `?`, written as its topic and the answers you can give: `? Max retries: 3 / 5`.
 
 ## Install
 

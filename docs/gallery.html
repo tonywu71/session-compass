@@ -86,7 +86,7 @@ const PALETTES = [
     roles: { Accent: 'text', Done: 'inactive', Waiting: 'warning', Working: 'inactive' } },
 ];
 const ROLE_VARS = { Accent: '--t-accent', Done: '--t-done', Waiting: '--t-waiting', Working: '--t-working' };
-const SAMPLE = { title: 'Uploader retries', now: 'Add backoff with jitter', questions: ['Max retries: 3 or 5?'], isDone: false };
+const SAMPLE = { title: 'Uploader retries', now: 'Add backoff with jitter', questions: ['Max retries: 3 / 5'], isDone: false };
 
 const $ = (id) => document.getElementById(id);
 const swatches = (roles) => Object.keys(roles).map((role) => `<span class="sw" style="background: var(${ROLE_VARS[role]})"></span>`).join('');

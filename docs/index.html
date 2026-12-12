@@ -78,7 +78,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
         <div class="views-notes">
           <div>
             <h3>Band above the prompt</h3>
-            <p><strong>Always on.</strong> The first row is the current step, then the session title, which a narrow terminal cuts first. The ◎ turns to ✻ while Claude works. Each question waiting on you gets a row of its own, marked <code>?</code>.</p>
+            <p><strong>Always on.</strong> The first row is the current step, then the session title, which a narrow terminal cuts first. The ◎ turns to ✻ while Claude works. Each question waiting on you gets a row of its own, marked <code>?</code>, with the answers you can give after a colon.</p>
           </div>
         </div>
         <div class="scroll"><div class="t-term" id="term"></div></div>
@@ -128,7 +128,7 @@ function summary() {
   return {
     title: 'Uploader retries', turn: FIRST_TURN + S.step,
     now: STEPS[S.step] ?? '', isDone: S.step === STEPS.length,
-    questions: S.step < 4 ? ['Max retries: 3 or 5?'] : [],
+    questions: S.step < 4 ? ['Max retries: 3 / 5'] : [],
   };
 }
 function render() {

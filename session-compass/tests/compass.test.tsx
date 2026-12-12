@@ -5,7 +5,7 @@ import { expect, test } from 'claude-code/testing'
 import { parseSummary } from '../hooks/register'
 
 const reply = (title: string, now: string) => `Here you go:
-{"title": "${title}", "now": "${now}", "questions": ["Keep JSONL fallback?"], "isDone": false}`
+{"title": "${title}", "now": "${now}", "questions": ["JSONL fallback: keep / drop"], "isDone": false}`
 const REPLY = reply('Lance migration', 'Swap reader')
 
 const USAGE = { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
@@ -53,7 +53,7 @@ test('parseSummary keeps valid JSON and drops garbage', () => {
   expect(parseSummary(REPLY)).toEqual({
     title: 'Lance migration',
     now: 'Swap reader',
-    questions: ['Keep JSONL fallback?'],
+    questions: ['JSONL fallback: keep / drop'],
     isDone: false,
   })
   expect(parseSummary('no json here')).toBe(null)
@@ -77,8 +77,8 @@ test('/compass forks once and the band shows the step, the title and each questi
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   expect(forks).toBe(1)
-  expect(await bandText($, /Swap reader/)).toContain('Now: Swap reader  ·  Lance migration')
-  expect(await bandText($, /Keep JSONL/)).toBe('Keep JSONL fallback?')
+  expect(await bandText($, /Swap reader/)).toBe('◎ Swap reader  ·  Lance migration')
+  expect(await bandText($, /JSONL fallback/)).toBe('JSONL fallback: keep / drop')
 })
 
 test('a summary with no step draws the bare title in the band', async ($, on) => {

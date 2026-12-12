@@ -6,7 +6,8 @@ All notable changes to Session Compass are listed here. The format follows [Keep
 
 ### Changed
 
-- The band is now the whole mod. Its first row reads `◎ Now: <current step> · <session title>`, and each open question gets its own row below it.
+- The band is now the whole mod. Its first row reads `◎ <current step> · <session title>`, and each open question gets its own row below it.
+- Steps are written verb first, with no articles, in at most 6 words. A question is its topic, then the answers you can give, such as `? Max retries: 3 / 5`.
 - `/compass` writes a new summary. `/compass refresh` does the same.
 - The summary has four fields: `title`, `now`, `questions` and `isDone`. The reply is shorter, so each turn's extra model call costs less.
 
