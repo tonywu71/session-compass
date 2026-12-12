@@ -22,7 +22,7 @@
       group(sp('t-done', '✓ Just did'), s.lastTurn ? [sp('t-d', esc(s.lastTurn))] : []) +
       group(
         sp('t-waiting', '? Waiting on you'),
-        s.questions.map((question) => sp('t-d', esc(question))),
+        s.questions.map((question) => sp('t-d', (s.questions.length > 1 ? '• ' : '') + esc(question))),
       )
     )
   }

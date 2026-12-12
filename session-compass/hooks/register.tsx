@@ -245,7 +245,10 @@ export const register: Register = (on, options) => {
         {_group(
           ui,
           <Text color={colors.waiting}>? Waiting on you</Text>,
-          value.questions.map((question) => <Text dimColor>{question}</Text>),
+          // Bullets only when there is a list, so one question reads as a plain value.
+          value.questions.map((question) => (
+            <Text dimColor>{value.questions.length > 1 ? `• ${question}` : question}</Text>
+          )),
         )}
       </Box>
     )

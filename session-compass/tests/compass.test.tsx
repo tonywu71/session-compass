@@ -108,6 +108,14 @@ test('a summary with only a title draws the Context row alone', async ($, on) =>
   expect(await bandText($, /(Goal|Just did|Waiting on you)$/)).toBe(undefined)
 })
 
+test('two or more questions each get a bullet', async ($, on) => {
+  const text = '{"title": "Ship", "questions": ["Max retries: 3 / 5", "Jitter: full / equal"]}'
+  on('model.fork', () => ({ value: { isAnswered: true, text, usage: USAGE } }) as const)
+  await $.command.run(COMMAND)
+  expect(await bandText($, /^• Max/)).toBe('• Max retries: 3 / 5')
+  expect(await bandText($, /^• Jitter/)).toBe('• Jitter: full / equal')
+})
+
 // The color of the band's Goal label.
 async function glyphColor($: Engine, on: On): Promise<unknown> {
   on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
