@@ -209,7 +209,9 @@ export const register: Register = (on, options) => {
     if (goal !== undefined)
       goalRow = [
         <Text>
-          <Text bold>{goal}</Text>
+          <Text bold dimColor>
+            {goal}
+          </Text>
           {nextGoal !== undefined && <Text dimColor>{'  →  '}</Text>}
           {nextGoal !== undefined && <Text color={colors.next}>{nextGoal}</Text>}
         </Text>,
@@ -217,7 +219,9 @@ export const register: Register = (on, options) => {
     if (value.isDone)
       goalRow = [
         isAwaiting ? (
-          <Text bold>New request</Text>
+          <Text bold dimColor>
+            New request
+          </Text>
         ) : (
           <Text color={colors.done} bold>
             ✓ Done
@@ -234,14 +238,14 @@ export const register: Register = (on, options) => {
     )
     return (
       <Box flexDirection="column">
-        {_group(ui, context, [<Text>{value.title}</Text>])}
+        {_group(ui, context, [<Text dimColor>{value.title}</Text>])}
         {_group(ui, <Text color={colors.accent}>▸ Goal</Text>, goalRow)}
         {value.lastTurn !== '' &&
-          _group(ui, <Text color={colors.done}>✓ Just did</Text>, [<Text>{value.lastTurn}</Text>])}
+          _group(ui, <Text color={colors.done}>✓ Just did</Text>, [<Text dimColor>{value.lastTurn}</Text>])}
         {_group(
           ui,
           <Text color={colors.waiting}>? Waiting on you</Text>,
-          value.questions.map((question) => <Text>{question}</Text>),
+          value.questions.map((question) => <Text dimColor>{question}</Text>),
         )}
       </Box>
     )
