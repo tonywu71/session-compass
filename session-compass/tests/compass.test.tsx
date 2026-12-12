@@ -255,6 +255,11 @@ test('/clear drops the summary and counters, and a fork from before it writes no
   let forks = 0
   on('turn.complete', () => ({ text: '' }))
   on('session.end', (_, e) => ({ sessionId: e.sessionId }))
+  // With no summary the band defers to the engine, which this stands in for.
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
   on('model.fork', async () => {
     forks += 1
     if (forks === 2) await gate
@@ -269,6 +274,7 @@ test('/clear drops the summary and counters, and a fork from before it writes no
   release()
   await settle(() => false)
   expect(await bandText($, /Swap reader/)).toBe(undefined)
+  expect(await bandText($, /engine/)).toBe('engine')
 })
 
 test('/compass while a turn-started fork runs answers at once instead of waiting on it', async ($, on) => {
