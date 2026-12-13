@@ -15,7 +15,7 @@
     if (s.isDone) nowRow = [sp('t-done t-b', 'Goal reached')]
     else if (s.now) nowRow = [sp('t-b t-d', esc(s.now))]
     return (
-      group('◎ Goal', [esc(s.goal)]) +
+      group('◎ Goal', [sp('t-d', esc(s.goal))]) +
       group(sp('t-accent', '▸ Now'), nowRow) +
       group(sp('t-done', '✓ Just did'), s.lastTurn ? [sp('t-d', esc(s.lastTurn))] : []) +
       group(
