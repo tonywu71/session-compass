@@ -2,6 +2,12 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-13
+
+### Changed
+
+- The `◎ Goal` row is in plain text, so its label and value are no longer grey. The goal is the row to read first, and grey made it look like old news.
+
 ## [0.6.0] - 2026-12-12
 
 ### Changed
