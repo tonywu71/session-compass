@@ -46,6 +46,7 @@
     <a href="#pipeline">Update cycle</a>
     <a href="#summary">Summary format</a>
     <a href="#skips">Skipped turns</a>
+    <a href="#cost">Cost</a>
     <a href="#state">State</a>
   </nav>
 
@@ -180,10 +181,34 @@
     <section id="skips">
       <h2>Skipped turns</h2>
       <ul>
-        <li><b>Subagent turns.</b> When a subagent finishes its own turn, the mod doesn't count a turn or start a fork.</li>
+        <li><b>Subagent and workflow turns.</b> When a subagent or a workflow agent finishes its own turn, the mod doesn't count a turn or start a fork. The band follows the main session, and their reports reach it there: the main turn that ends after them starts one fork that covers their work. A fork per subagent would also read each subagent's own context, so a turn with 5 parallel subagents would cost about 5 times as much.</li>
         <li><b>Aborted or refused turns.</b> Only turns that end with an answer start a fork.</li>
         <li><b>Bad replies.</b> If the fork's reply isn't valid JSON or has no goal, the old summary stays.</li>
       </ul>
+    </section>
+
+    <section id="cost">
+      <h2>Cost</h2>
+      <p>Each answered turn of the main session starts one fork. Subagent and workflow turns start none (see <a href="#skips">Skipped turns</a>). The fork sends the main thread's last request again, so it reads the whole context from the warm prompt cache. On top of that it sends the summary prompt, the last answer (up to 4,000 characters) and the previous summary, about 1,500 tokens that are not cached. It runs at low effort, so it thinks little: about 130 output tokens per fork, the JSON included.</p>
+      <p>Most of the cost is the cache read, so it grows with the context: about $0.20 per million tokens of context, plus about $0.01. Measured on one 15-turn session with Claude Opus 5.5, at list prices ($4 per million input tokens, $0.20 per million cache reads, $20 per million output tokens):</p>
+      <table>
+        <thead><tr><th>Context</th><th>Per fork</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>90k tokens</td><td>$0.030</td><td>Measured</td></tr>
+          <tr><td>150k tokens</td><td>$0.037–0.040</td><td>Measured</td></tr>
+          <tr><td>200k tokens</td><td>$0.045–0.048</td><td>Measured</td></tr>
+          <tr><td>244k tokens</td><td>$0.054–0.059</td><td>Measured</td></tr>
+          <tr><td>400k tokens</td><td>~$0.09</td><td>Estimated</td></tr>
+          <tr><td>900k tokens</td><td>~$0.19</td><td>Estimated</td></tr>
+        </tbody>
+      </table>
+      <p>In that session the 15 forks cost $0.69 in all. That is 11% on top of the main thread's $6.22, or 5% once its subagents' $6.85 is counted. The share is larger when turns are short: a turn with many tool calls reads the same context once per call, while a one-request chat turn costs about twice as much with the fork. On a subscription, the fork uses your usage limits instead of dollars.</p>
+      <p><b>Compact earlier to save on every request.</b> Each request, the fork's and the main thread's, reads the whole context. Compacting at 400k tokens keeps that read small. Add this to <code>~/.claude/settings.json</code>:</p>
+<pre data-lang="json" data-label="settings.json">{
+  "autoCompactWindow": 400000
+}</pre>
+      <p>Or set <code>CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000</code> in your environment.</p>
+      <p class="muted">To see what each fork really used, run <code>claude --debug</code>. The mod writes a <code>fork usage</code> line to the debug log after each fork.</p>
     </section>
 
     <section id="state">
@@ -213,7 +238,7 @@ const STAGES = [
   ['turn.complete', 'Turn ends', 'Claude finishes a turn on the main loop with an answer. The hook lets the turn complete first, then starts a summary.', '', ''],
   ['$.model.fork', 'Fork', 'The mod asks one question, with no tools, over the session\'s own transcript. The fork reuses the prompt cache, so the long transcript is mostly a cache read. The turn\'s final reply goes in the prompt, because the fork replays the request and not its reply. The previous summary goes in too, to keep the wording stable.', 'text',
     'Summarize where this session stands. Reply with JSON only, no prose, in this shape: …\n\nPrevious summary:\n{"goal": "Make S3 uploads survive 503s, with retries and backoff", …}'],
-  ['reply', 'JSON reply', 'The reply is under 100 tokens. It has the goal, the step in progress, what the last turn did, the open questions, and whether the goal is reached.', 'json',
+  ['reply', 'JSON reply', 'The JSON is under 100 tokens. It has the goal, the step in progress, what the last turn did, the open questions, and whether the goal is reached.', 'json',
     '{\n  "goal": "Make S3 uploads survive 503s, with retries and backoff",\n  "now": "Adding backoff with jitter",\n  "lastTurn": "Wrapped put_object in a retry",\n  "questions": ["Pick max retries: 3 / 5"],\n  "isDone": false\n}'],
   ['parseSummary', 'Check', 'The reply is model output, so the mod checks it. The outermost {…} must parse, and the goal must be a string that isn\'t empty. The mod cuts the questions to 3. A reply that fails the check is dropped.', '', ''],
   ['$.state', 'Store', 'The mod writes the summary to session state. The write redraws the band, and nothing polls or waits on a timer.', '', ''],

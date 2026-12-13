@@ -77,7 +77,7 @@ One request runs at a time; a turn that ends meanwhile queues one more.
 
 ## Limitations
 
-- One extra model call per turn, read from the warm prompt cache, with a reply under 100 tokens.
+- One extra model call per answered turn, at low effort and read from the warm prompt cache: about $0.03 at 90k tokens of context and $0.06 at 240k on Claude Opus 5.5, or 5 to 11% of a session's cost. Setting `"autoCompactWindow": 400000` in `~/.claude/settings.json` keeps it down. See [Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost).
 - Claude can misread the session. Run `/compass` if the summary looks wrong.
 - `/clear` and `/resume` empty the band. After a rewind, it catches up at the next answered turn.
 - Draws in the terminal and the Desktop app. VS Code, `claude -p` and cloud sessions show nothing.

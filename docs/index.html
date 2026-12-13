@@ -102,7 +102,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
     <section id="limits">
       <h2>Limitations</h2>
       <ul>
-        <li>One extra model call per turn, read from the warm prompt cache, with a reply under 100 tokens.</li>
+        <li>One extra model call per answered turn, at low effort and read from the warm prompt cache: about $0.03 at 90k tokens of context and $0.06 at 240k on Claude Opus 5.5, or 5 to 11% of a session's cost. See <a href="how-it-works.html#cost">Cost</a>.</li>
         <li>Claude can misread the session. Run <code>/compass</code> if the summary looks wrong.</li>
         <li>Draws in the terminal and the Desktop app. VS Code, <code>claude -p</code> and cloud sessions show nothing.</li>
       </ul>
