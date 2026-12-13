@@ -19,12 +19,12 @@
 
 Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in a band above the prompt:
 
-- **`◎ Goal`:** the outcome the session works toward, and the approach once one is chosen. Its label is in plain text, never grey. The `◎` turns to `✻` while Claude works.
+- **`◎ Goal`:** the outcome the session works toward, and the approach once one is chosen. The `◎` turns to `✻` while Claude works.
 - **`▸ Now`:** the step in progress, in bold, written as an `-ing` verb such as `Adding backoff with jitter`. Once the goal is reached, it reads `Goal reached` in green.
 - **`✓ Just did`:** what the last turn did.
 - **`? Waiting on you`:** each open question, verb first, with the answers you can give: `Pick max retries: 3 / 5`.
 
-A row with nothing to show is left out. All of this adds about 6% to a coding session's cost ([Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost)).
+A row with nothing to show is left out. It adds about 6% to your Claude Code spend ([Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost)).
 
 ## Install
 
@@ -64,8 +64,7 @@ When the main loop ends a turn with an answer, the mod forks one request with `$
 
 ## Limitations
 
-- One extra model call per answered turn: about 6% of a coding session's cost. See [Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost) to monitor it.
-- Claude can misread the session. Run `/compass` if the summary looks wrong.
+- One extra model call per answered turn. See [Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost) to monitor it.
 - `/clear` and `/resume` empty the band. After a rewind, it catches up at the next answered turn.
 - Draws in the terminal and the Desktop app. VS Code, `claude -p` and cloud sessions show nothing.
 
