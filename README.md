@@ -19,10 +19,10 @@
 
 Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in a band above the prompt:
 
-- **`◎ Goal`:** the outcome the session works toward, and the approach once one is chosen. The `◎` turns to `✻` while Claude works.
-- **`▸ Now`:** the step in progress, in bold, written as an `-ing` verb such as `Adding backoff with jitter`. Once the goal is reached, it reads `Goal reached` in green.
+- **`◎ Goal`:** what the session is for.
+- **`▸ Now`:** the step in progress.
 - **`✓ Just did`:** what the last turn did.
-- **`? Waiting on you`:** each open question, verb first, with the answers you can give: `Pick max retries: 3 / 5`.
+- **`? Waiting on you`:** open questions, such as `Pick max retries: 3 / 5`.
 
 A row with nothing to show is left out. It adds about 6% to your Claude Code spend ([Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost)).
 
