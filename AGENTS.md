@@ -7,6 +7,8 @@ Session Compass = Claude Code mod. All logic in `session-compass/hooks/register.
 - `just check`: validate manifests, lint, format check, tests. Same as CI.
 - `just format`: fix format + fixable lint issues (Biome).
 - After visual change: retake `docs/assets/readme-band.webp`.
+- After changing update-cycle diagram in `docs/how-it-works.html`: rebuild `docs/assets/update-cycle-{light,dark}.webp`. README shows them.
+- After changing what fork sends or its effort: re-measure Cost numbers in `docs/how-it-works.html` from `fork usage` lines in `claude --debug` log.
 
 ## Versions and releases
 
