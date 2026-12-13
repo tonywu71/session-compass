@@ -2,6 +2,12 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.6.2] - 2026-12-13
+
+### Fixed
+
+- The goal itself is grey again, like the band's other values. Only the `◎ Goal` label stays in plain text.
+
 ## [0.6.1] - 2026-12-13
 
 ### Changed

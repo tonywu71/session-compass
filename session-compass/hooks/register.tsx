@@ -233,7 +233,7 @@ export const register: Register = (on, options) => {
     )
     return (
       <Box flexDirection="column">
-        {_group(ui, goalLabel, [<Text>{value.goal}</Text>])}
+        {_group(ui, goalLabel, [<Text dimColor>{value.goal}</Text>])}
         {_group(ui, <Text color={colors.accent}>▸ Now</Text>, nowRow)}
         {value.lastTurn !== '' &&
           _group(ui, <Text color={colors.done}>✓ Just did</Text>, [<Text dimColor>{value.lastTurn}</Text>])}

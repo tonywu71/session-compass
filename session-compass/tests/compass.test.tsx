@@ -106,12 +106,12 @@ test('a summary with only a goal draws the Goal row alone', async ($, on) => {
   expect(await bandText($, /(Now|Just did|Waiting on you)$/)).toBe(undefined)
 })
 
-test('the Goal row is never grey', async ($, on) => {
+test('the Goal label is never grey, and its value is', async ($, on) => {
   on('model.fork', () => ({ value: { isAnswered: true, text: '{"goal": "Ship"}', usage: USAGE } }) as const)
   await $.command.run(COMMAND)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  for (const text of [/^◎ Goal$/, /^Ship$/])
-    expect((await band.find({ type: 'Text', text }))?.props.dimColor).toBeFalsy()
+  expect((await band.find({ type: 'Text', text: /^◎ Goal$/ }))?.props.dimColor).toBeFalsy()
+  expect((await band.find({ type: 'Text', text: /^Ship$/ }))?.props.dimColor).toBe(true)
   await band.unmount()
 })
 
