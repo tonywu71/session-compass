@@ -67,7 +67,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
 
     <section id="views">
       <h2>The band</h2>
-      <p>Drawn with the mod's own layout rules. Step through the turns.</p>
+      <p>A session in the terminal, with the band under Claude's last reply. Step through the turns to see the band follow along.</p>
       <div class="controls">
         <button class="btn" data-act="prev">← Previous turn</button>
         <button class="btn" data-act="next">Next turn →</button>
@@ -120,6 +120,14 @@ const C = window.Compass;
 const STEPS = ['Finding the S3 upload call sites', 'Wrapping put_object in a retry', 'Adding backoff with jitter', 'Testing with a flaky S3 mock', 'Documenting the retry policy'];
 const DID = ['Found the S3 upload call sites', 'Wrapped put_object in a retry', 'Added backoff with jitter', 'Tested with a flaky S3 mock', 'Documented the retry policy'];
 const FIRST_TURN = 2;
+// The prompt and reply of each turn; the step's index is the turn that ends it.
+const CHAT = [
+  ['Our S3 uploads fail on 503s. Make them retry.', 'Found 3 upload calls to put_object, all in storage/s3.py.'],
+  ['Go ahead.', 'Wrapped put_object in a retry. Should it give up after 3 or 5 tries?'],
+  ['Add backoff too.', 'Added exponential backoff with jitter, capped at 20 s.'],
+  ['5 retries. Test it.', 'Set max retries to 5. A flaky S3 mock now passes 40 of 40 uploads.'],
+  ['Write it up in the README.', 'Documented the retry policy in README.md. Nothing left to do.'],
+];
 const START = () => ({ step: 2 });
 let S = START();
 const $ = id => document.getElementById(id);
@@ -134,7 +142,11 @@ function summary() {
 }
 function render() {
   const s = summary();
-  $('term').innerHTML = C.band(s) + '<div class="t-prompt">❯</div>';
+  // The last two turns, so the band reads against the conversation it sums up.
+  const chat = CHAT.slice(Math.max(0, S.step - 2), S.step)
+    .map(([prompt, reply]) => `<div class="t-msg t-user">&gt; ${C.esc(prompt)}</div><div class="t-msg">⏺ ${C.esc(reply)}</div>`)
+    .join('');
+  $('term').innerHTML = chat + '<div class="t-gap"></div>' + C.band(s) + '<div class="t-prompt">❯</div>';
   $('turn-label').textContent = S.step === STEPS.length ? `turn ${s.turn}, goal reached` : `turn ${s.turn}, step ${S.step + 1} of ${STEPS.length}`;
   const prev = document.querySelector('[data-act="prev"]'), next = document.querySelector('[data-act="next"]');
   const focused = document.activeElement;
