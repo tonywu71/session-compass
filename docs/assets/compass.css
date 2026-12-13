@@ -73,3 +73,16 @@
   padding-top: 2px;
   color: var(--t-dim);
 }
+
+/* Conversation lines above the band, as Claude Code draws them. */
+.t-msg {
+  white-space: pre-wrap;
+  margin-bottom: 6px;
+}
+.t-user {
+  color: var(--t-dim);
+}
+.t-gap {
+  border-top: 1px solid var(--t-line);
+  margin: 4px 0 6px;
+}

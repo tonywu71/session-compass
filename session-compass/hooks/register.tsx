@@ -68,7 +68,16 @@ async function _forkOnce($: EngineInterface): Promise<void> {
   let prompt = SUMMARY_PROMPT
   if (answer !== '') prompt += `\n\nYour last reply in this session:\n${answer.slice(-ANSWER_CHARS)}`
   if (previous !== null) prompt += `\n\nPrevious summary:\n${JSON.stringify(previous)}`
-  const reply = await $.model.fork({ prompt })
+  // Low effort: a short summary needs little thinking, and Opus 5.5 sets effort per message, so the cache read holds.
+  const reply = await $.model.fork({ prompt, effort: 'low' })
+  // Plain words: the debug log redacts values under keys that contain "token".
+  if ('usage' in reply) {
+    const { input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens } = reply.usage
+    $.ui.log(
+      `fork usage: input ${input_tokens}, output ${output_tokens}, cache read ${cache_read_input_tokens}, cache write ${cache_creation_input_tokens}`,
+      { to: 'debug' },
+    )
+  }
   if (!reply.isAnswered || started !== generation) return
   const next = parseSummary(reply.text)
   if (next === null) return

@@ -11,18 +11,8 @@
 <link rel="stylesheet" href="assets/site.css">
 <script>let theme = 'light'; try { theme = localStorage.getItem('theme') || theme } catch {} document.documentElement.dataset.theme = theme</script>
 <style>
-  /* The pipeline: six stages in two rows of three (three rows of two on a phone), one lit at a time. */
-  .pipe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; counter-reset: stage; }
-  @media (max-width: 560px) { .pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .stage-btn { all: unset; cursor: pointer; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--muted); transition: border-color 200ms ease-out, color 200ms ease-out; }
-  .stage-btn b { display: block; font: 600 11px var(--mono); color: var(--faint); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .stage-btn:hover { color: var(--ink); }
-  .stage-btn.on { border-color: var(--accent); color: var(--ink); background: var(--panel-2); }
-  .stage-btn.on b { color: var(--accent-ink); }
-  .stage-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .detail { display: flex; flex-direction: column; gap: 12px; }
-  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  /* The system diagram takes the page's colors, so it follows the light and dark themes. */
+  figure svg.sd { --sd-ink: var(--ink); --sd-dim: var(--muted); --sd-line: var(--rule); --sd-strong: var(--faint); --sd-fill: var(--panel); --sd-tint: var(--panel); --sd-accent: var(--accent); --sd-accent-ink: var(--accent-ink); --sd-accent-soft: color-mix(in oklch, var(--accent) 12%, var(--bg)); font-family: var(--sans); }
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
   .pair figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .pair figcaption { font-size: 14px; color: var(--muted); }
@@ -46,6 +36,7 @@
     <a href="#pipeline">Update cycle</a>
     <a href="#summary">Summary format</a>
     <a href="#skips">Skipped turns</a>
+    <a href="#cost">Cost</a>
     <a href="#state">State</a>
   </nav>
 
@@ -57,101 +48,31 @@
 
     <section id="pipeline">
       <h2>Update cycle</h2>
-      <p>Each finished turn goes through the same six stages. Step through them, or click a stage.</p>
-      <div class="controls">
-        <button class="btn" id="prev">← Previous</button>
-        <button class="btn" id="next">Next →</button>
-        <button class="btn ghost" id="play">Play</button>
-        <span class="pill" id="stage-label"></span>
-      </div>
-      <div class="pipe" id="pipe"></div>
-      <div class="detail" id="detail"></div>
+      <p>When the main loop ends a turn with an answer, the mod forks one request to the API. The fork replays the session from the prompt cache, adds the summary prompt, and gets a JSON summary back. The mod checks it with <code>parseSummary</code>, stores it in session state, and the band redraws from it.</p>
       <figure class="diagram">
-        <div class="dg-scroll">
-        <svg class="dg" viewBox="0 0 960 560" width="100%" style="min-width:600px" role="img" aria-labelledby="dg-seq-title dg-seq-desc">
-          <title id="dg-seq-title">From turn end to new summary</title>
-          <desc id="dg-seq-desc">When an answered turn ends, the mod asks a forked Claude for a JSON summary over the cached transcript; a valid reply is stored in session state and the band redraws, while a bad reply is dropped and the old summary stays.</desc>
-          <defs>
-            <marker id="dg-seq-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="m-muted" points="0 0, 8 3, 0 6"/></marker>
-            <marker id="dg-seq-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="m-link" points="0 0, 8 3, 0 6"/></marker>
-            <marker id="dg-seq-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="m-accent" points="0 0, 8 3, 0 6"/></marker>
-            <marker id="dg-seq-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline class="m-open" points="0 0, 8 3, 0 6"/></marker>
-          </defs>
-        
-          <!-- alt frame -->
-          <rect class="frame" x="96" y="248" width="768" height="220" rx="4"/>
-          <rect class="bg frame-tab" x="96" y="248" width="40" height="16" rx="2"/>
-          <text class="eyebrow" x="116" y="260" text-anchor="middle">ALT</text>
-          <text class="guard" x="148" y="260">[valid JSON]</text>
-          <line class="divider" x1="104" y1="376" x2="856" y2="376"/>
-          <text class="guard" x="108" y="396">[else] old summary stays</text>
-        
-          <!-- lifelines -->
-          <line class="life" x1="120" y1="80" x2="120" y2="496"/>
-          <line class="life" x1="360" y1="80" x2="360" y2="496"/>
-          <line class="life" x1="600" y1="80" x2="600" y2="496"/>
-          <line class="life" x1="840" y1="80" x2="840" y2="496"/>
-        
-          <!-- activation bars -->
-          <rect class="act" x="356" y="120" width="8" height="336"/>
-          <rect class="act" x="596" y="168" width="8" height="64"/>
-        
-          <!-- messages -->
-          <line class="wire" x1="120" y1="128" x2="355" y2="128" marker-end="url(#dg-seq-arrow)"/>
-          <rect class="bg" x="202" y="108" width="72" height="12" rx="2"/>
-          <text class="lbl" x="238" y="117" text-anchor="middle">TURN.COMPLETE</text>
-        
-          <line class="wire wire-link" x1="364" y1="176" x2="595" y2="176" marker-end="url(#dg-seq-arrow-link)"/>
-          <rect class="bg" x="440" y="156" width="80" height="12" rx="2"/>
-          <text class="lbl" x="480" y="165" text-anchor="middle">SUMMARY PROMPT</text>
-        
-          <line class="wire dash" x1="596" y1="224" x2="365" y2="224" marker-end="url(#dg-seq-arrow)"/>
-          <rect class="bg" x="448" y="204" width="64" height="12" rx="2"/>
-          <text class="lbl" x="480" y="213" text-anchor="middle">JSON REPLY</text>
-        
-          <line class="wire wire-accent" x1="364" y1="304" x2="839" y2="304" marker-end="url(#dg-seq-arrow-accent)"/>
-          <rect class="bg" x="440" y="284" width="80" height="12" rx="2"/>
-          <text class="lbl lbl-accent" x="480" y="293" text-anchor="middle">STORE SUMMARY</text>
-        
-          <line class="wire dash" x1="840" y1="344" x2="121" y2="344" marker-end="url(#dg-seq-arrow-open)"/>
-          <rect class="bg" x="684" y="324" width="72" height="12" rx="2"/>
-          <text class="lbl" x="720" y="333" text-anchor="middle">REDRAW BAND</text>
-        
-          <path class="wire" d="M364,412 H396 Q404,412 404,420 V436 Q404,444 396,444 H365" marker-end="url(#dg-seq-arrow)"/>
-          <rect class="bg" x="412" y="422" width="64" height="12" rx="2"/>
-          <text class="lbl" x="416" y="431">DROP REPLY</text>
-        
-          <!-- actors -->
-          <rect class="bg" x="36" y="24" width="168" height="56" rx="6"/>
-          <rect class="node" x="36" y="24" width="168" height="56" rx="6"/>
-          <text class="name" x="120" y="48" text-anchor="middle">Claude Code</text>
-          <text class="sub" x="120" y="66" text-anchor="middle">host</text>
-        
-          <rect class="bg" x="276" y="24" width="168" height="56" rx="6"/>
-          <rect class="node node-focal" x="276" y="24" width="168" height="56" rx="6"/>
-          <text class="name" x="360" y="48" text-anchor="middle">Mod</text>
-          <text class="sub" x="360" y="66" text-anchor="middle">register.tsx</text>
-        
-          <rect class="bg" x="516" y="24" width="168" height="56" rx="6"/>
-          <rect class="node" x="516" y="24" width="168" height="56" rx="6"/>
-          <text class="name" x="600" y="48" text-anchor="middle">Claude (fork)</text>
-          <text class="sub" x="600" y="66" text-anchor="middle">$.model.fork</text>
-        
-          <rect class="bg" x="756" y="24" width="168" height="56" rx="6"/>
-          <rect class="node" x="756" y="24" width="168" height="56" rx="6"/>
-          <text class="name" x="840" y="48" text-anchor="middle">Session state</text>
-          <text class="sub" x="840" y="66" text-anchor="middle">summary atom</text>
-        
-          <!-- legend -->
-          <line class="rule" x1="36" y1="516" x2="924" y2="516"/>
-          <text class="eyebrow" x="36" y="540">LEGEND</text>
-          <line class="wire" x1="112" y1="537" x2="140" y2="537"/><text class="lbl" x="148" y="540">CALL</text>
-          <line class="wire wire-link" x1="216" y1="537" x2="244" y2="537"/><text class="lbl" x="252" y="540">MODEL CALL</text>
-          <line class="wire dash" x1="352" y1="537" x2="380" y2="537"/><text class="lbl" x="388" y="540">RETURN / ASYNC</text>
-          <line class="wire wire-accent" x1="512" y1="537" x2="540" y2="537"/><text class="lbl" x="548" y="540">STATE WRITE</text>
-        </svg>
-        </div>
-        <figcaption>The fork reads the session from the warm prompt cache. A reply that isn't valid JSON is dropped, and the old summary stays.</figcaption>
+        <svg xmlns="http://www.w3.org/2000/svg" class="sd" viewBox="0 0 890 252" role="img"><title>Where the summary is made: Claude Code forks one request to the Anthropic API after each answered turn</title><style>
+svg.sd{--sd-ink:#141414;--sd-dim:#6b6b6b;--sd-line:#e6e6e6;--sd-strong:#9a9a9a;--sd-fill:#f4f4f4;
+  --sd-tint:#fafafa;--sd-accent:#ff5a1f;--sd-accent-ink:#c2410c;--sd-accent-soft:#fff4ee;
+  display:block;width:100%;height:auto;overflow:visible;
+  font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+svg.sd .zone rect{fill:none;stroke:var(--sd-strong);stroke-width:1;stroke-dasharray:5 4}
+svg.sd .zone.inner rect{fill:var(--sd-tint);stroke:var(--sd-line);stroke-dasharray:none}
+svg.sd .zone text{font-size:12px;font-weight:600;fill:var(--sd-dim)}
+svg.sd .zone use{color:var(--sd-dim)}
+svg.sd .node rect{fill:var(--sd-fill);stroke:var(--sd-strong);stroke-width:1}
+svg.sd .node.hl rect{fill:var(--sd-accent-soft);stroke:var(--sd-accent);stroke-width:1.5}
+svg.sd .node use{color:var(--sd-ink)}
+svg.sd .node.hl use{color:var(--sd-accent)}
+svg.sd .node text{font-size:13px;font-weight:600;fill:var(--sd-ink)}
+svg.sd .node text.sub{font-size:11px;font-weight:400;fill:var(--sd-dim)}
+svg.sd .edge{fill:none;stroke:var(--sd-strong);stroke-width:1.5;marker-end:url(#sd-arrow)}
+svg.sd .edge.hl{stroke:var(--sd-accent);marker-end:url(#sd-arrow-hl)}
+svg.sd .edge-label{font-size:11px;fill:var(--sd-dim)}
+svg.sd .edge-label.hl{fill:var(--sd-accent-ink)}
+svg.sd #sd-arrow path{fill:var(--sd-strong)}
+svg.sd #sd-arrow-hl path{fill:var(--sd-accent)}
+</style><defs><marker id="sd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker><marker id="sd-arrow-hl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker><symbol id="sd-i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol><symbol id="sd-i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="sd-i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol><symbol id="sd-i-hard-drive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></symbol><symbol id="sd-i-layout-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol><symbol id="sd-i-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol><symbol id="sd-i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol><symbol id="sd-i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol></defs><g class="zone"><rect x="10" y="10" width="500" height="232" rx="10"/><use href="#sd-i-terminal" x="22" y="20" width="16" height="16"/><text x="44" y="33">Claude Code</text></g><g class="node"><rect x="30" y="50" width="170" height="52" rx="6"/><use href="#sd-i-bot" x="42" y="67" width="18" height="18"/><text x="70" y="72">Main loop</text><text class="sub" x="70" y="88">ends an answered turn</text></g><g class="node hl"><rect x="310" y="50" width="180" height="52" rx="6"/><use href="#sd-i-puzzle" x="322" y="67" width="18" height="18"/><text x="350" y="72">register.tsx</text><text class="sub" x="350" y="88">the mod&#x27;s hooks</text></g><g class="node hl"><rect x="30" y="170" width="170" height="52" rx="6"/><use href="#sd-i-layout-dashboard" x="42" y="187" width="18" height="18"/><text x="70" y="192">Band</text><text class="sub" x="70" y="208">above the prompt</text></g><g class="node hl"><rect x="310" y="170" width="180" height="52" rx="6"/><use href="#sd-i-database" x="322" y="187" width="18" height="18"/><text x="350" y="192">Session state</text><text class="sub" x="350" y="208">summary, counters</text></g><g class="zone"><rect x="620" y="10" width="260" height="232" rx="10"/><use href="#sd-i-cloud" x="632" y="20" width="16" height="16"/><text x="654" y="33">Anthropic API</text></g><g class="node hl"><rect x="640" y="50" width="220" height="52" rx="6"/><use href="#sd-i-sparkles" x="652" y="67" width="18" height="18"/><text x="680" y="72">Summary fork</text><text class="sub" x="680" y="88">low effort, no tools</text></g><g class="node"><rect x="640" y="170" width="220" height="52" rx="6"/><use href="#sd-i-hard-drive" x="652" y="187" width="18" height="18"/><text x="680" y="192">Prompt cache</text><text class="sub" x="680" y="208">the session&#x27;s transcript</text></g><path class="edge hl" d="M200 76H308"/><text class="edge-label hl" x="220" y="68">turn.complete</text><path class="edge hl" d="M490 68H638"/><text class="edge-label hl" x="530" y="60">$.model.fork</text><path class="edge hl" d="M638 92H492"/><text class="edge-label hl" x="533" y="108">JSON reply</text><path class="edge" d="M750 168V104"/><text class="edge-label" x="758" y="140">cache read</text><path class="edge hl" d="M400 102V168"/><text class="edge-label hl" x="408" y="140">parseSummary</text><path class="edge hl" d="M310 196H202"/><text class="edge-label hl" x="236" y="188">redraw</text></svg>
+        <figcaption>In orange, the path from a finished turn to a new band.</figcaption>
       </figure>
     </section>
 
@@ -180,10 +101,28 @@
     <section id="skips">
       <h2>Skipped turns</h2>
       <ul>
-        <li><b>Subagent turns.</b> When a subagent finishes its own turn, the mod doesn't count a turn or start a fork.</li>
+        <li><b>Subagent and workflow turns.</b> When a subagent or a workflow agent finishes its own turn, the mod doesn't count a turn or start a fork. The band follows the main session, and their reports reach it there: the main turn that ends after them starts one fork that covers their work.</li>
         <li><b>Aborted or refused turns.</b> Only turns that end with an answer start a fork.</li>
         <li><b>Bad replies.</b> If the fork's reply isn't valid JSON or has no goal, the old summary stays.</li>
       </ul>
+    </section>
+
+    <section id="cost">
+      <h2>Cost</h2>
+      <p><b>About 6% of your Claude Code spend.</b> Over 43 real coding sessions (1,091 answered turns, Claude Opus 5.5 list prices), the forks came to $54 against $931 for the sessions, subagents included. The median session paid 8%, and most paid 3 to 16%. Sessions with many quick turns pay a larger share, since every answered turn adds one fork.</p>
+      <p>The fork reads the session from the prompt cache, adds about 1,500 uncached tokens, and writes about 130 tokens at low effort. So its price follows the context:</p>
+      <table>
+        <thead><tr><th>Context</th><th>Per fork</th></tr></thead>
+        <tbody>
+          <tr><td>90k tokens</td><td>$0.03</td></tr>
+          <tr><td>240k tokens</td><td>$0.06</td></tr>
+          <tr><td>400k tokens</td><td>~$0.09 (estimated)</td></tr>
+        </tbody>
+      </table>
+      <p><b>Monitor it.</b> <code>/cost</code> includes the forks in the session total. For each fork on its own, start Claude Code with <code>--debug</code> and search the debug log for <code>fork usage</code>:</p>
+<pre data-lang="sh" data-label="Shell">grep "fork usage" ~/.claude/debug/latest</pre>
+      <p><b>Compact earlier to pay less.</b> Forks cost more as the context grows, and so does every request of the session. Compacting earlier lowers both: set <code>"autoCompactWindow": 400000</code> in <code>~/.claude/settings.json</code>.</p>
+      <p class="muted">Forks are not written to transcripts, so the 43-session figure applies the per-fork cost measured above to each answered turn in the transcripts. On a session where every fork was logged, that estimate came within 2% of the real cost. On a subscription, forks use your usage limits instead of dollars.</p>
     </section>
 
     <section id="state">
@@ -192,8 +131,7 @@
         <thead><tr><th>Value</th><th>Kept in</th><th>Why</th></tr></thead>
         <tbody>
           <tr><td><code>summary</code></td><td><code>$.state</code>, per session</td><td>The band reads it, and a write redraws the band.</td></tr>
-          <tr><td><code>prompts</code></td><td><code>$.state</code></td><td>Counts main loop turns started from a prompt. A prompt queued behind a running turn counts when its own turn starts.</td></tr>
-          <tr><td><code>answeredPrompts</code>, <code>coveredPrompts</code></td><td><code>$.state</code></td><td>How many of those turns had ended with an answer at the last answered turn, and how many the stored summary covers. After the goal is reached, the band shows New request until a summary covers the newest turn.</td></tr>
+          <tr><td>Prompt counters</td><td><code>$.state</code></td><td>Tell whether the summary covers the newest prompt. After the goal is reached, the band shows New request until it does.</td></tr>
           <tr><td><code>lastAnswer</code></td><td><code>$.state</code></td><td>The last answer, sent to the fork, because the fork replays the request and not its reply.</td></tr>
         </tbody>
       </table>
@@ -205,55 +143,6 @@
   </article>
 </div>
 
-<script src="assets/views.js"></script>
 <script src="assets/docs.js"></script>
-<script>
-const C = window.Compass;
-const STAGES = [
-  ['turn.complete', 'Turn ends', 'Claude finishes a turn on the main loop with an answer. The hook lets the turn complete first, then starts a summary.', '', ''],
-  ['$.model.fork', 'Fork', 'The mod asks one question, with no tools, over the session\'s own transcript. The fork reuses the prompt cache, so the long transcript is mostly a cache read. The turn\'s final reply goes in the prompt, because the fork replays the request and not its reply. The previous summary goes in too, to keep the wording stable.', 'text',
-    'Summarize where this session stands. Reply with JSON only, no prose, in this shape: …\n\nPrevious summary:\n{"goal": "Make S3 uploads survive 503s, with retries and backoff", …}'],
-  ['reply', 'JSON reply', 'The reply is under 100 tokens. It has the goal, the step in progress, what the last turn did, the open questions, and whether the goal is reached.', 'json',
-    '{\n  "goal": "Make S3 uploads survive 503s, with retries and backoff",\n  "now": "Adding backoff with jitter",\n  "lastTurn": "Wrapped put_object in a retry",\n  "questions": ["Pick max retries: 3 / 5"],\n  "isDone": false\n}'],
-  ['parseSummary', 'Check', 'The reply is model output, so the mod checks it. The outermost {…} must parse, and the goal must be a string that isn\'t empty. The mod cuts the questions to 3. A reply that fails the check is dropped.', '', ''],
-  ['$.state', 'Store', 'The mod writes the summary to session state. The write redraws the band, and nothing polls or waits on a timer.', '', ''],
-  ['ui.render', 'Draw', 'The band draws from the stored summary the next time Claude Code draws it.', '', ''],
-];
-let active = 0;
-let playing = false;
-let timer = null;
-const pipe = document.getElementById('pipe');
-const detail = document.getElementById('detail');
-pipe.innerHTML = STAGES.map(([code, name], i) => `<button class="stage-btn" data-i="${i}"><b>${i + 1}. ${code}</b>${name}</button>`).join('');
-function showStage() {
-  pipe.querySelectorAll('.stage-btn').forEach((el, i) => { el.classList.toggle('on', i === active); el.setAttribute('aria-pressed', i === active); });
-  const [, name, text, lang, sample] = STAGES[active];
-  detail.innerHTML = `<p><b>${name}.</b> ${text}</p>` + (sample ? `<pre data-lang="${lang}">${C.esc(sample)}</pre>` : '');
-  const pre = detail.querySelector('pre');
-  if (pre) window.Docs.enhance(pre);
-  document.getElementById('stage-label').textContent = `stage ${active + 1} of ${STAGES.length}`;
-  const prev = document.getElementById('prev'), next = document.getElementById('next');
-  const focused = document.activeElement;
-  prev.disabled = !playing && active === 0;
-  next.disabled = !playing && active === STAGES.length - 1;
-  // A button that turns disabled drops the keyboard focus, so hand it to the other one.
-  if (prev.disabled && focused === prev) next.focus();
-  if (next.disabled && focused === next) prev.focus();
-}
-function go(index) { active = (index + STAGES.length) % STAGES.length; showStage(); }
-function setPlaying(value) {
-  playing = value;
-  document.getElementById('play').textContent = playing ? 'Pause' : 'Play';
-  clearInterval(timer);
-  if (playing) timer = setInterval(() => go(active + 1), 3200);
-  showStage();
-}
-document.getElementById('prev').addEventListener('click', () => { setPlaying(false); go(active - 1); });
-document.getElementById('next').addEventListener('click', () => { setPlaying(false); go(active + 1); });
-document.getElementById('play').addEventListener('click', () => setPlaying(!playing));
-pipe.addEventListener('click', e => { const el = e.target.closest('.stage-btn'); if (el) { setPlaying(false); go(Number(el.dataset.i)); } });
-showStage();
-
-</script>
 </body>
 </html>

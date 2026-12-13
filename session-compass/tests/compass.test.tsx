@@ -76,16 +76,19 @@ test('parseSummary keeps the newest questions of a full list, which the prompt p
 
 test('/compass forks once and the band shows the goal, the step in progress, the last turn and each question', async ($, on) => {
   let forks = 0
+  let effort: string | undefined
   on('command.register', () => ({ value: { command: 'compass' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('model.fork', () => {
+  on('model.fork', (_, e) => {
     forks += 1
+    effort = e.effort
     return { value: { isAnswered: true, text: REPLY, usage: USAGE } } as const
   })
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(COMMAND)
   expect(forks).toBe(1)
+  expect(effort).toBe('low')
   for (const text of [
     '◎ Goal',
     'Move datasets to Lance',

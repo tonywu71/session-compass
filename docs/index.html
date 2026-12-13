@@ -37,7 +37,7 @@
       <div class="hero">
         <div class="hero-text">
           <h1>Session Compass</h1>
-          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown in a band above the prompt.</p>
+          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown in a band above the prompt. It adds about 6% to your Claude Code spend.</p>
         </div>
         <svg class="dial" viewBox="0 0 240 240" fill="none" aria-hidden="true">
           <circle class="dial-face" cx="120" cy="120" r="112"/>
@@ -67,7 +67,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
 
     <section id="views">
       <h2>The band</h2>
-      <p>Drawn with the mod's own layout rules. Step through the turns.</p>
+      <p>A session in the terminal, with the band under Claude's last reply. Step through the turns to see the band follow along.</p>
       <div class="controls">
         <button class="btn" data-act="prev">← Previous turn</button>
         <button class="btn" data-act="next">Next turn →</button>
@@ -78,7 +78,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
         <div class="views-notes">
           <div>
             <h3>Band above the prompt</h3>
-            <p><strong>Always on.</strong> Four labeled rows, each with its own mark. <code>◎ Goal</code> is the outcome the session works toward, with its label in plain text, never grey. The ◎ turns to ✻ while Claude works. <code>▸ Now</code> is the step in progress, in bold, or <code>Goal reached</code> in green once it's done. <code>✓ Just did</code> is what the last turn did. <code>? Waiting on you</code> lists each open question, verb first, with the answers you can give after a colon. A row with nothing to show is left out.</p>
+            <p><code>◎ Goal</code>: what the session is for. <code>▸ Now</code>: the step in progress. <code>✓ Just did</code>: what the last turn did. <code>? Waiting on you</code>: open questions. Empty rows are left out.</p>
           </div>
         </div>
         <div class="scroll"><div class="t-term" id="term"></div></div>
@@ -102,8 +102,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
     <section id="limits">
       <h2>Limitations</h2>
       <ul>
-        <li>One extra model call per turn, read from the warm prompt cache, with a reply under 100 tokens.</li>
-        <li>Claude can misread the session. Run <code>/compass</code> if the summary looks wrong.</li>
+        <li>One extra model call per answered turn. See <a href="how-it-works.html#cost">Cost</a> to monitor it.</li>
         <li>Draws in the terminal and the Desktop app. VS Code, <code>claude -p</code> and cloud sessions show nothing.</li>
       </ul>
     </section>
@@ -119,7 +118,14 @@ claude plugin install session-compass@tonywu71-mods</pre>
 const C = window.Compass;
 const STEPS = ['Finding the S3 upload call sites', 'Wrapping put_object in a retry', 'Adding backoff with jitter', 'Testing with a flaky S3 mock', 'Documenting the retry policy'];
 const DID = ['Found the S3 upload call sites', 'Wrapped put_object in a retry', 'Added backoff with jitter', 'Tested with a flaky S3 mock', 'Documented the retry policy'];
-const FIRST_TURN = 2;
+// The prompt and reply of each turn; the step's index is the turn that ends it.
+const CHAT = [
+  ['Our S3 uploads fail on 503s. Make them retry.', 'Found 3 upload calls to put_object, all in storage/s3.py.'],
+  ['Go ahead.', 'Wrapped put_object in a retry. Should it give up after 3 or 5 tries?'],
+  ['Add backoff too.', 'Added exponential backoff with jitter, capped at 20 s.'],
+  ['5 retries. Test it.', 'Set max retries to 5. A flaky S3 mock now passes 40 of 40 uploads.'],
+  ['Write it up in the README.', 'Documented the retry policy in README.md. Nothing left to do.'],
+];
 const START = () => ({ step: 2 });
 let S = START();
 const $ = id => document.getElementById(id);
@@ -127,18 +133,22 @@ const $ = id => document.getElementById(id);
 // The question about retries is answered at step 4.
 function summary() {
   return {
-    goal: 'Make S3 uploads survive 503s, with retries and backoff', turn: FIRST_TURN + S.step,
+    goal: 'Make S3 uploads survive 503s, with retries and backoff', turn: S.step,
     now: STEPS[S.step] ?? '', lastTurn: DID[S.step - 1] ?? '', isDone: S.step === STEPS.length,
     questions: S.step < 4 ? ['Pick max retries: 3 / 5'] : [],
   };
 }
 function render() {
   const s = summary();
-  $('term').innerHTML = C.band(s) + '<div class="t-prompt">❯</div>';
+  // The last two turns, so the band reads against the conversation it sums up.
+  const chat = CHAT.slice(Math.max(0, S.step - 2), S.step)
+    .map(([prompt, reply]) => `<div class="t-msg t-user">&gt; ${C.esc(prompt)}</div><div class="t-msg">⏺ ${C.esc(reply)}</div>`)
+    .join('');
+  $('term').innerHTML = chat + '<div class="t-gap"></div>' + C.band(s) + '<div class="t-prompt">❯</div>';
   $('turn-label').textContent = S.step === STEPS.length ? `turn ${s.turn}, goal reached` : `turn ${s.turn}, step ${S.step + 1} of ${STEPS.length}`;
   const prev = document.querySelector('[data-act="prev"]'), next = document.querySelector('[data-act="next"]');
   const focused = document.activeElement;
-  prev.disabled = S.step === 0;
+  prev.disabled = S.step === 1;
   next.disabled = S.step === STEPS.length;
   // A button that turns disabled drops the keyboard focus, so hand it to the other one.
   if (prev.disabled && focused === prev) next.focus();
@@ -149,7 +159,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   const a = t.dataset.act;
   if (a === 'next') S.step = Math.min(S.step + 1, STEPS.length);
-  else if (a === 'prev') S.step = Math.max(S.step - 1, 0);
+  else if (a === 'prev') S.step = Math.max(S.step - 1, 1);
   else if (a === 'reset') S = START();
   render();
 });

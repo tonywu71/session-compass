@@ -2,6 +2,13 @@
 
 All notable changes to Session Compass are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.6.3] - 2026-12-13
+
+### Changed
+
+- The summary fork runs at low effort, so it spends fewer thinking tokens. On Claude Opus 5.5 the effort is set per message, so the fork still reads the session from the prompt cache.
+- Each fork writes its token usage to the debug log (`claude --debug`), as a `fork usage` line.
+
 ## [0.6.2] - 2026-12-13
 
 ### Fixed

@@ -19,12 +19,12 @@
 
 Juggling five agents at once does wonders for your attention span. Session Compass reminds you what each session was for. After each turn, Claude writes a short summary of the session, and Session Compass shows it in a band above the prompt:
 
-- **`◎ Goal`:** the outcome the session works toward, and the approach once one is chosen. Its label is in plain text, never grey. The `◎` turns to `✻` while Claude works.
-- **`▸ Now`:** the step in progress, in bold, written as an `-ing` verb such as `Adding backoff with jitter`. Once the goal is reached, it reads `Goal reached` in green.
+- **`◎ Goal`:** what the session is for.
+- **`▸ Now`:** the step in progress.
 - **`✓ Just did`:** what the last turn did.
-- **`? Waiting on you`:** each open question, verb first, with the answers you can give: `Pick max retries: 3 / 5`.
+- **`? Waiting on you`:** open questions, such as `Pick max retries: 3 / 5`.
 
-A row with nothing to show is left out.
+A row with nothing to show is left out. It adds about 6% to your Claude Code spend ([Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost)).
 
 ## Install
 
@@ -53,32 +53,18 @@ Open `/config` and pick Session Compass's **Color palette**, or set single color
 
 ## How it works
 
-<table>
-<tr>
-<td width="40%" valign="top">
+When the main loop ends a turn with an answer, the mod forks one request with `$.model.fork`. The fork replays the session from the prompt cache and returns a JSON summary. A valid reply goes to session state and the band redraws; a bad reply is dropped and the old summary stays. One request runs at a time; a turn that ends meanwhile queues one more.
 
-When a turn ends, the mod forks the session with `$.model.fork` and asks Claude for a JSON summary.
-
-It stores a valid reply in the session state, and Claude Code redraws the band. A bad reply is dropped and the old summary stays.
-
-One request runs at a time; a turn that ends meanwhile queues one more.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/update-cycle-dark.webp">
+  <img src="docs/assets/update-cycle-light.webp" alt="System diagram. Inside Claude Code, the main loop sends turn.complete to register.tsx. register.tsx sends $.model.fork to the summary fork on the Anthropic API, which reads the prompt cache and returns a JSON reply. register.tsx checks it with parseSummary, writes it to session state, and the band redraws.">
+</picture>
 
 [How it works](https://tonywu71.github.io/session-compass/how-it-works.html) explains each step.
 
-</td>
-<td width="60%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/update-cycle-dark.webp">
-  <img src="docs/assets/update-cycle-light.webp" alt="Sequence diagram: Claude Code sends turn.complete to the mod, which forks Claude with the summary prompt, gets a JSON reply, and stores a valid summary in the session state, which redraws the band; an invalid reply is dropped.">
-</picture>
-</td>
-</tr>
-</table>
-
 ## Limitations
 
-- One extra model call per turn, read from the warm prompt cache, with a reply under 100 tokens.
-- Claude can misread the session. Run `/compass` if the summary looks wrong.
+- One extra model call per answered turn. See [Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost) to monitor it.
 - `/clear` and `/resume` empty the band. After a rewind, it catches up at the next answered turn.
 - Draws in the terminal and the Desktop app. VS Code, `claude -p` and cloud sessions show nothing.
 
