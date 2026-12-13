@@ -53,27 +53,14 @@ Open `/config` and pick Session Compass's **Color palette**, or set single color
 
 ## How it works
 
-<table>
-<tr>
-<td width="40%" valign="top">
+When the main loop ends a turn with an answer, the mod forks one request with `$.model.fork`. The fork replays the session from the prompt cache and returns a JSON summary. A valid reply goes to session state and the band redraws; a bad reply is dropped and the old summary stays. One request runs at a time; a turn that ends meanwhile queues one more.
 
-When a turn ends, the mod forks the session with `$.model.fork` and asks Claude for a JSON summary.
-
-It stores a valid reply in the session state, and Claude Code redraws the band. A bad reply is dropped and the old summary stays.
-
-One request runs at a time; a turn that ends meanwhile queues one more.
-
-[How it works](https://tonywu71.github.io/session-compass/how-it-works.html) explains each step.
-
-</td>
-<td width="60%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/update-cycle-dark.webp">
-  <img src="docs/assets/update-cycle-light.webp" alt="Sequence diagram: Claude Code sends turn.complete to the mod, which forks Claude with the summary prompt, gets a JSON reply, and stores a valid summary in the session state, which redraws the band; an invalid reply is dropped.">
+  <img src="docs/assets/update-cycle-light.webp" alt="System diagram. Inside Claude Code, the main loop sends turn.complete to register.tsx. register.tsx sends $.model.fork to the summary fork on the Anthropic API, which reads the prompt cache and returns a JSON reply. register.tsx checks it with parseSummary, writes it to session state, and the band redraws.">
 </picture>
-</td>
-</tr>
-</table>
+
+[How it works](https://tonywu71.github.io/session-compass/how-it-works.html) explains each step.
 
 ## Limitations
 
