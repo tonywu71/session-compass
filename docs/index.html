@@ -37,7 +37,7 @@
       <div class="hero">
         <div class="hero-text">
           <h1>Session Compass</h1>
-          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown in a band above the prompt.</p>
+          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown in a band above the prompt. It adds about 6% to a coding session's cost.</p>
         </div>
         <svg class="dial" viewBox="0 0 240 240" fill="none" aria-hidden="true">
           <circle class="dial-face" cx="120" cy="120" r="112"/>
@@ -102,7 +102,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
     <section id="limits">
       <h2>Limitations</h2>
       <ul>
-        <li>One extra model call per answered turn, at low effort and read from the warm prompt cache: about $0.03 at 90k tokens of context and $0.06 at 240k on Claude Opus 5.5, or 5 to 11% of a session's cost. See <a href="how-it-works.html#cost">Cost</a>.</li>
+        <li>One extra model call per answered turn: about 6% of a coding session's cost. See <a href="how-it-works.html#cost">Cost</a> to monitor it.</li>
         <li>Claude can misread the session. Run <code>/compass</code> if the summary looks wrong.</li>
         <li>Draws in the terminal and the Desktop app. VS Code, <code>claude -p</code> and cloud sessions show nothing.</li>
       </ul>

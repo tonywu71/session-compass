@@ -24,7 +24,7 @@ Juggling five agents at once does wonders for your attention span. Session Compa
 - **`✓ Just did`:** what the last turn did.
 - **`? Waiting on you`:** each open question, verb first, with the answers you can give: `Pick max retries: 3 / 5`.
 
-A row with nothing to show is left out.
+A row with nothing to show is left out. All of this adds about 6% to a coding session's cost ([Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost)).
 
 ## Install
 
@@ -64,7 +64,7 @@ When the main loop ends a turn with an answer, the mod forks one request with `$
 
 ## Limitations
 
-- One extra model call per answered turn, at low effort and read from the warm prompt cache: about $0.03 at 90k tokens of context and $0.06 at 240k on Claude Opus 5.5, or 5 to 11% of a session's cost. Setting `"autoCompactWindow": 400000` in `~/.claude/settings.json` keeps it down. See [Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost).
+- One extra model call per answered turn: about 6% of a coding session's cost. See [Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost) to monitor it.
 - Claude can misread the session. Run `/compass` if the summary looks wrong.
 - `/clear` and `/resume` empty the band. After a rewind, it catches up at the next answered turn.
 - Draws in the terminal and the Desktop app. VS Code, `claude -p` and cloud sessions show nothing.

@@ -109,26 +109,23 @@ svg.sd #sd-arrow-hl path{fill:var(--sd-accent)}
 
     <section id="cost">
       <h2>Cost</h2>
-      <p>Each answered turn of the main session starts one fork. Subagent and workflow turns start none (see <a href="#skips">Skipped turns</a>). The fork sends the main thread's last request again, so it reads the whole context from the warm prompt cache. On top of that it sends the summary prompt, the last answer (up to 4,000 characters) and the previous summary, about 1,500 tokens that are not cached. It runs at low effort, so it thinks little: about 130 output tokens per fork, the JSON included.</p>
-      <p>Most of the cost is the cache read, so it grows with the context: about $0.20 per million tokens of context, plus about $0.01. Measured on one 15-turn session with Claude Opus 5.5, at list prices ($4 per million input tokens, $0.20 per million cache reads, $20 per million output tokens):</p>
+      <p><b>About 6% of a coding session's cost.</b> Over 43 real coding sessions (1,091 answered turns, Claude Opus 5.5 list prices), the forks came to $54 against $931 for the sessions, subagents included. The median session paid 8%, and most paid 3 to 16%. Short turns pay the most, because the fork is one request per turn however few requests the turn made.</p>
+      <p>Each answered turn of the main session starts one fork; subagent and workflow turns start none. The fork reads the session from the prompt cache, adds about 1,500 uncached tokens, and writes about 130 tokens at low effort. So its price follows the context:</p>
       <table>
-        <thead><tr><th>Context</th><th>Per fork</th><th>Source</th></tr></thead>
+        <thead><tr><th>Context</th><th>Per fork</th></tr></thead>
         <tbody>
-          <tr><td>90k tokens</td><td>$0.030</td><td>Measured</td></tr>
-          <tr><td>150k tokens</td><td>$0.037–0.040</td><td>Measured</td></tr>
-          <tr><td>200k tokens</td><td>$0.045–0.048</td><td>Measured</td></tr>
-          <tr><td>244k tokens</td><td>$0.054–0.059</td><td>Measured</td></tr>
-          <tr><td>400k tokens</td><td>~$0.09</td><td>Estimated</td></tr>
-          <tr><td>900k tokens</td><td>~$0.19</td><td>Estimated</td></tr>
+          <tr><td>90k tokens</td><td>$0.03</td></tr>
+          <tr><td>240k tokens</td><td>$0.06</td></tr>
+          <tr><td>400k tokens</td><td>~$0.09 (estimated)</td></tr>
         </tbody>
       </table>
-      <p>In that session the 15 forks cost $0.69 in all. That is 11% on top of the main thread's $6.22, or 5% once its subagents' $6.85 is counted. The share is larger when turns are short: a turn with many tool calls reads the same context once per call, while a one-request chat turn costs about twice as much with the fork. On a subscription, the fork uses your usage limits instead of dollars.</p>
-      <p><b>Compact earlier to save on every request.</b> Each request, the fork's and the main thread's, reads the whole context. Compacting at 400k tokens keeps that read small. Add this to <code>~/.claude/settings.json</code>:</p>
+      <p><b>Monitor it.</b> <code>/cost</code> includes the forks in the session total. For each fork on its own, start Claude Code with <code>--debug</code> and search the debug log for <code>fork usage</code>:</p>
+<pre data-lang="sh" data-label="Shell">grep "fork usage" ~/.claude/debug/latest</pre>
+      <p><b>Compact earlier to pay less.</b> Every request, the fork's and the session's, reads the whole context. Compacting at 400k tokens keeps that read small. Add this to <code>~/.claude/settings.json</code>, or set <code>CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000</code>:</p>
 <pre data-lang="json" data-label="settings.json">{
   "autoCompactWindow": 400000
 }</pre>
-      <p>Or set <code>CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000</code> in your environment.</p>
-      <p class="muted">To see what each fork really used, run <code>claude --debug</code>. The mod writes a <code>fork usage</code> line to the debug log after each fork.</p>
+      <p class="muted">Forks are not written to transcripts, so the 43-session figure applies the per-fork cost measured above to each answered turn in the transcripts. On a session where every fork was logged, that estimate came within 2% of the real cost. On a subscription, forks use your usage limits instead of dollars.</p>
     </section>
 
     <section id="state">
