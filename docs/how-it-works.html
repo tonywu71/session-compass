@@ -134,6 +134,7 @@ svg.sd #sd-arrow-hl path{fill:var(--sd-accent)}
           <tr><td><code>summary</code></td><td><code>$.state</code>, per session</td><td>The band reads it, and a write redraws the band.</td></tr>
           <tr><td>Prompt counters</td><td><code>$.state</code></td><td>Tell whether the summary covers the newest prompt. After the goal is reached, the band shows New request until it does.</td></tr>
           <tr><td><code>lastAnswer</code></td><td><code>$.state</code></td><td>The last answer, sent to the fork, because the fork replays the request and not its reply.</td></tr>
+          <tr><td>Saved summary</td><td><code>summaries/&lt;session id&gt;.json</code> in the plugin's data folder</td><td>Your own scripts and agents read it. Written only when <strong>Save summaries to disk</strong> is on.</td></tr>
         </tbody>
       </table>
       <p class="muted">The summary carries a shape tag. When a new version of the mod changes its shape, the mod ignores a summary stored by the old version instead of breaking the band.</p>
