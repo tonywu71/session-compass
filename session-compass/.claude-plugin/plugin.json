@@ -49,7 +49,7 @@
     "keepDays": {
       "type": "number",
       "title": "Keep saved summaries (days)",
-      "description": "When Save summaries to disk is on, each session start deletes saved summaries not updated for this many days. 0 keeps them all.",
+      "description": "Each session start deletes saved summaries not updated for this many days. 0 keeps them all.",
       "default": 30
     }
   }

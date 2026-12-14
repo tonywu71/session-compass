@@ -217,11 +217,11 @@ export const register: Register = (on, options) => {
       name: 'compass',
       description: 'Write a new summary for the band above the prompt',
     })
+    // Prune even with saving off, so turning it off still clears the files already saved.
     // A disk error must not stop the session from starting.
-    if (shouldSaveSummaries)
-      await _prune($, Number(options.keepDays ?? 30)).catch((error) =>
-        $.ui.log(`could not delete old summaries: ${error}`, { to: 'debug' }),
-      )
+    await _prune($, Number(options.keepDays ?? 30)).catch((error) =>
+      $.ui.log(`could not delete old summaries: ${error}`, { to: 'debug' }),
+    )
     return next(e)
   })
 

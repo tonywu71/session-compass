@@ -7,7 +7,7 @@ All notable changes to Session Compass are listed here. The format follows [Keep
 ### Added
 
 - **Save summaries to disk** setting, on by default. When on, each new summary is written to `summaries/<session id>.json` in the plugin's data folder, with an `updatedAt` time, so your own scripts and agents can read it. Needs Claude Code 2.1.333 or later.
-- **Keep saved summaries (days)** setting, 30 by default. While saving is on, each session start deletes saved summaries not updated for that many days. 0 keeps them all.
+- **Keep saved summaries (days)** setting, 30 by default. Each session start deletes saved summaries not updated for that many days. 0 keeps them all.
 
 ## [0.6.3] - 2026-12-13
 

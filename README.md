@@ -61,7 +61,7 @@ Each new summary goes to `~/.claude/plugins/data/session-compass-tonywu71-mods/s
 {"goal": "Make S3 uploads survive 503s", "now": "Adding backoff with jitter", "lastTurn": "Traced race to webhook retry handler", "questions": [], "isDone": false, "updatedAt": "2026-12-14T10:02:00.000Z"}
 ```
 
-While saving is on, each session start deletes the files not updated in the last 30 days. **Keep saved summaries (days)** sets the number of days. Set it to 0 to keep them all.
+Each session start deletes the files not updated in the last 30 days. **Keep saved summaries (days)** sets the number of days. Set it to 0 to keep them all.
 
 ## How it works
 

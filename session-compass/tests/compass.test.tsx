@@ -372,8 +372,8 @@ test('summaries are not written with saveSummaries off', { options: { saveSummar
 })
 
 test(
-  'session start deletes saved summaries older than keepDays',
-  { options: { saveSummaries: true, keepDays: 7 } },
+  'session start deletes saved summaries older than keepDays, even with saving off',
+  { options: { saveSummaries: false, keepDays: 7 } },
   async ($, on) => {
     const day = 24 * 60 * 60 * 1000
     const removed: string[] = []
