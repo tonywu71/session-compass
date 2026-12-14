@@ -37,7 +37,7 @@
       <div class="hero">
         <div class="hero-text">
           <h1>Session Compass</h1>
-          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown in a band above the prompt. It adds about 6% to your Claude Code spend.</p>
+          <p class="lead">Session Compass is a Claude Code <svg class="cc-mascot" viewBox="0 0 18 10" aria-hidden="true"><rect x="3" y="0" width="12" height="2"/><rect x="3" y="2" width="2" height="2"/><rect x="6" y="2" width="6" height="2"/><rect x="13" y="2" width="2" height="2"/><rect x="1" y="4" width="16" height="2"/><rect x="3" y="6" width="12" height="2"/><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></svg> mod for anyone whose attention span did not survive running five agents at once. After each turn, Claude writes a short summary of where the session stands, shown in a band above the prompt. It only increases token consumption by about 6%.</p>
         </div>
         <svg class="dial" viewBox="0 0 240 240" fill="none" aria-hidden="true">
           <circle class="dial-face" cx="120" cy="120" r="112"/>
@@ -62,7 +62,7 @@
       <p>Or in a shell:</p>
 <pre data-lang="sh" data-label="Shell">claude plugin marketplace add tonywu71/session-compass
 claude plugin install session-compass@tonywu71-mods</pre>
-      <p class="muted">Needs <a href="https://code.claude.com/docs/en/changelog">Claude Code</a> 2.1.287 or later. The band appears after the first answered turn.</p>
+      <p class="muted">Needs <a href="https://code.claude.com/docs/en/changelog">Claude Code</a> 2.1.287 or later. It works in the terminal and in the Claude app, in Code mode. The band appears after the first answered turn.</p>
     </section>
 
     <section id="views">
@@ -89,7 +89,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
       <h2>Commands</h2>
       <dl class="keys">
         <dt><code>/compass</code></dt><dd>Writes a new summary, which replaces the old one when it lands. Use it when the summary looks wrong.</dd>
-        <dt><code>/config</code></dt><dd>Sets the color palette and single colors. See <a href="#colors">Color palettes</a>.</dd>
+        <dt><code>/config</code></dt><dd>Sets the color palette and single colors (see <a href="#colors">Color palettes</a>), and whether to save summaries for other tools (see <a href="#save">Save summaries</a>).</dd>
       </dl>
     </section>
 
@@ -97,6 +97,11 @@ claude plugin install session-compass@tonywu71-mods</pre>
       <h2>Color palettes</h2>
       <p>Open <code>/config</code>, find Session Compass, and pick a <strong>Color palette</strong>: <code>harbor</code> (blue, the default), <code>ember</code> (orange), <code>lagoon</code> (teal), <code>dusk</code> (purple) or <code>quiet</code> (grey). To make your own, set any of the four color settings, such as <strong>Done color</strong>. Each one replaces one color of the palette. Changes apply right away.</p>
       <p><a href="gallery.html">See every palette in the Gallery →</a></p>
+    </section>
+
+    <section id="save">
+      <h2>Save summaries</h2>
+      <p><strong>Save summaries to disk</strong> lets your own scripts and agents read the band's summary. It is on by default; turn it off in <code>/config</code>. Each new summary is written to <code>summaries/&lt;session id&gt;.json</code> in the plugin's data folder, <code>~/.claude/plugins/data/session-compass-tonywu71-mods/</code>, with the band's fields and an <code>updatedAt</code> time. Each session start deletes the files not updated for <strong>Keep saved summaries (days)</strong>, 30 by default; 0 keeps them all.</p>
     </section>
 
     <section id="limits">

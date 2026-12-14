@@ -24,7 +24,7 @@ Juggling five agents at once does wonders for your attention span. Session Compa
 - **`✓ Just did`:** what the last turn did.
 - **`? Waiting on you`:** open questions, such as `Pick max retries: 3 / 5`.
 
-A row with nothing to show is left out. It adds about 6% to your Claude Code spend ([Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost)).
+It only increases token consumption by about 6% ([see Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost)).
 
 ## Install
 
@@ -41,7 +41,7 @@ claude plugin marketplace add tonywu71/session-compass
 claude plugin install session-compass@tonywu71-mods
 ```
 
-Needs [Claude Code](https://code.claude.com/docs/en/changelog) 2.1.287 or later.
+Needs [Claude Code](https://code.claude.com/docs/en/changelog) 2.1.287 or later. It works in the terminal and in the Claude app, in Code mode.
 
 ## Commands
 
@@ -50,6 +50,16 @@ The band updates by itself after each turn. If the summary looks wrong, run `/co
 ## Color palettes
 
 Open `/config` and pick Session Compass's **Color palette**, or set single colors to make your own. The [Gallery](https://tonywu71.github.io/session-compass/gallery.html) shows each palette and every setting.
+
+## Save summaries for other tools
+
+**Save summaries to disk** lets your own scripts and agents read the band's summary. It is on by default; turn it off in `/config`. Each new summary is written to `summaries/<session id>.json` in the plugin's data folder, `~/.claude/plugins/data/session-compass-tonywu71-mods/`, with the band's fields and an `updatedAt` time:
+
+```json
+{"goal": "Make S3 uploads survive 503s", "now": "Adding backoff with jitter", "lastTurn": "Traced race to webhook retry handler", "questions": [], "isDone": false, "updatedAt": "2026-12-14T10:02:00.000Z"}
+```
+
+Each session start deletes the files not updated for **Keep saved summaries (days)**, 30 by default. Set it to 0 to keep them all.
 
 ## How it works
 
@@ -70,7 +80,7 @@ When the main loop ends a turn with an answer, the mod forks one request with `$
 
 ## Develop
 
-All the logic is in `session-compass/hooks/register.tsx`. The tasks need [just](https://just.systems) and Node.js. Run them from the repository root:
+The mod's code lives in `session-compass/hooks/register.tsx`. The tasks need [just](https://just.systems) and Node.js. Run them from the repository root:
 
 ```bash
 claude --plugin-dir ./session-compass   # run a session with the local mod
