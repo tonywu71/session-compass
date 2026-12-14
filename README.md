@@ -41,7 +41,7 @@ claude plugin marketplace add tonywu71/session-compass
 claude plugin install session-compass@tonywu71-mods
 ```
 
-Needs [Claude Code](https://code.claude.com/docs/en/changelog) 2.1.287 or later.
+Needs [Claude Code](https://code.claude.com/docs/en/changelog) 2.1.287 or later. It works in the terminal and in Code mode of the Claude app.
 
 ## Commands
 
@@ -49,7 +49,19 @@ The band updates by itself after each turn. If the summary looks wrong, run `/co
 
 ## Color palettes
 
-Open `/config` and pick Session Compass's **Color palette**, or set single colors to make your own. The [Gallery](https://tonywu71.github.io/session-compass/gallery.html) shows each palette and every setting.
+Open `/config` and pick Session Compass's **Color palette**, or set single colors to make your own. The [Gallery](https://tonywu71.github.io/session-compass/gallery.html) shows each palette and every color setting.
+
+## Save summaries
+
+**Save summaries to disk** lets your own scripts and agents read the band's summary. It is on by default. Turn it off in `/config`. It needs Claude Code 2.1.333 or later. On older versions the band still works, but nothing is saved.
+
+Each new summary goes to `~/.claude/plugins/data/session-compass-tonywu71-mods/summaries/<session id>.json`. It holds the band's fields and an `updatedAt` time:
+
+```json
+{"goal": "Make S3 uploads survive 503s", "now": "Adding backoff with jitter", "lastTurn": "Traced race to webhook retry handler", "questions": [], "isDone": false, "updatedAt": "2026-12-14T10:02:00.000Z"}
+```
+
+Each session start deletes the files not updated in the last 30 days. **Keep saved summaries (days)** sets the number of days. Set it to 0 to keep them all.
 
 ## How it works
 
@@ -66,11 +78,11 @@ When the main loop ends a turn with an answer, the mod forks one request with `$
 
 - One extra model call per answered turn. See [Cost](https://tonywu71.github.io/session-compass/how-it-works.html#cost) to monitor it.
 - `/clear` and `/resume` empty the band. After a rewind, it catches up at the next answered turn.
-- Draws in the terminal and the Desktop app. VS Code, `claude -p` and cloud sessions show nothing.
+- Draws in the terminal and in Code mode of the Claude app. VS Code, `claude -p` and cloud sessions show nothing.
 
 ## Develop
 
-All the logic is in `session-compass/hooks/register.tsx`. The tasks need [just](https://just.systems) and Node.js. Run them from the repository root:
+The mod's code lives in `session-compass/hooks/register.tsx`. The tasks need [just](https://just.systems) and Node.js. Run them from the repository root:
 
 ```bash
 claude --plugin-dir ./session-compass   # run a session with the local mod
@@ -84,4 +96,4 @@ The docs site is plain HTML in `docs/`.
 
 ## License
 
-[MIT](LICENSE)
+Released under the MIT License.

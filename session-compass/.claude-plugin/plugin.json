@@ -1,6 +1,6 @@
 {
   "name": "session-compass",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "description": "Keeps the session's goal, the step in progress, the last step and your open questions in view, in a band above the prompt",
   "author": { "name": "Tony Wu" },
   "homepage": "https://tonywu71.github.io/session-compass/",
@@ -39,6 +39,18 @@
       "title": "Working color",
       "description": "Color for the ✻ mark while Claude works. Leave empty to use the palette. A theme color (claude, suggestion, planMode, success, warning, merged, error, text, inactive) or a raw color such as #ff8800.",
       "default": ""
+    },
+    "saveSummaries": {
+      "type": "boolean",
+      "title": "Save summaries to disk",
+      "description": "Write each summary to summaries/<session id>.json in the plugin's data folder, so your own scripts and agents can read it. On by default.",
+      "default": true
+    },
+    "keepDays": {
+      "type": "number",
+      "title": "Keep saved summaries (days)",
+      "description": "Each session start deletes saved summaries not updated for this many days. 0 keeps them all.",
+      "default": 30
     }
   }
 }

@@ -27,6 +27,7 @@ const coveredPrompts = atom({ plugin: 'session-compass', key: 'coveredPrompts' }
 const lastAnswer = atom({ plugin: 'session-compass', key: 'lastAnswer' } as const, '')
 // Keeps the end of a long answer, where its questions usually are; summarize it if that misses too much.
 const ANSWER_CHARS = 4000
+const DAY_MS = 24 * 60 * 60 * 1000
 
 const SUMMARY_PROMPT = `Summarize where this session stands. Reply with JSON only, no prose, in this shape:
 {"goal": string, "now": string, "lastTurn": string, "questions": string[], "isDone": boolean}
@@ -44,6 +45,8 @@ let inflight: Promise<void> | null = null
 let isPending = false
 // Bumped when the conversation changes, so a fork started before a /clear does not write its old summary after it.
 let generation = 0
+// The saveSummaries setting, read once at register.
+let shouldSaveSummaries = false
 
 // A newline inside a field would break the band's rows.
 function _text(value: unknown): string {
@@ -59,9 +62,45 @@ function _strings(value: unknown, limit: number): string[] {
     .slice(0, limit)
 }
 
+// Scripts and tools outside the session read its summary from <plugin data>/summaries/<session id>.json.
+async function _summariesDir($: EngineInterface): Promise<string> {
+  return `${(await $.process.hookEnv()).CLAUDE_PLUGIN_DATA}/summaries`
+}
+
+async function _sessionId($: EngineInterface): Promise<string> {
+  return (await $.process.hookEnv()).CLAUDE_CODE_SESSION_ID ?? ''
+}
+
+async function _saveSummary($: EngineInterface, sessionId: string, value: Summary): Promise<void> {
+  const dir = await _summariesDir($)
+  const updatedAt = new Date(await $.clock.now()).toISOString()
+  const path = `${dir}/${sessionId}.json`
+  // A write can be read half done; a rename lands in one step, so readers never see a partial file.
+  await $.fs.write(`${path}.tmp`, JSON.stringify({ ...value, updatedAt }))
+  await $.fs.rename(`${path}.tmp`, path)
+}
+
+// Deletes saved summaries last written more than keepDays ago; 0 or less keeps them all.
+async function _prune($: EngineInterface, keepDays: number): Promise<void> {
+  if (!(keepDays > 0)) return
+  const dir = await _summariesDir($)
+  if (!(await $.fs.exists(dir))) return
+  const cutoff = (await $.clock.now()) - keepDays * DAY_MS
+  for (const entry of await $.fs.list(dir))
+    if (entry.kind === 'file' && entry.mtimeMs < cutoff) await $.fs.remove(`${dir}/${entry.name}`)
+}
+
 async function _forkOnce($: EngineInterface): Promise<void> {
   // Capture before any await, so a /clear during the reads below still discards this fork.
   const started = generation
+  // Read now: after a /clear the session id changes, and the generation check below drops this fork.
+  // Before Claude Code 2.1.333 there is no hookEnv: skip the save, keep the band.
+  const sessionId = shouldSaveSummaries
+    ? await _sessionId($).catch((error) => {
+        $.ui.log(`could not read the session id: ${error}`, { to: 'debug' })
+        return ''
+      })
+    : ''
   const previous = await read($, summary)
   const seenPrompts = await read($, answeredPrompts)
   const answer = await read($, lastAnswer)
@@ -83,6 +122,10 @@ async function _forkOnce($: EngineInterface): Promise<void> {
   if (next === null) return
   await update($, summary, () => next)
   await update($, coveredPrompts, () => seenPrompts)
+  if (sessionId !== '')
+    await _saveSummary($, sessionId, next).catch((error) =>
+      $.ui.log(`could not save the summary: ${error}`, { to: 'debug' }),
+    )
 }
 
 async function _forkUntilSettled($: EngineInterface): Promise<void> {
@@ -168,11 +211,17 @@ function _colors(options: PluginOptions): Colors {
 
 export const register: Register = (on, options) => {
   const colors = _colors(options)
+  shouldSaveSummaries = options.saveSummaries !== false
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'compass',
       description: 'Write a new summary for the band above the prompt',
     })
+    // Prune even with saving off, so turning it off still clears the files already saved.
+    // A disk error must not stop the session from starting.
+    await _prune($, Number(options.keepDays ?? 30)).catch((error) =>
+      $.ui.log(`could not delete old summaries: ${error}`, { to: 'debug' }),
+    )
     return next(e)
   })
 

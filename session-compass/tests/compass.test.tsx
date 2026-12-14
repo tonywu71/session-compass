@@ -318,3 +318,67 @@ test('/compass while a turn-started fork runs answers at once instead of waiting
   expect(forks).toBe(1)
   expect(await bandText($, /^Swapping reader$/)).toBe('Swapping reader')
 })
+
+const ENV = { CLAUDE_PLUGIN_DATA: '/data', CLAUDE_CODE_SESSION_ID: 's1' }
+
+test('by default, each summary is written to the session file with its time', async ($, on) => {
+  const writes: { path: string; text: string }[] = []
+  on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
+  on('process.hookEnv', () => ({ value: ENV }))
+  on('clock.now', () => ({ value: 0 }))
+  const renames: { from: string; to: string }[] = []
+  on('fs.write', (_, e) => {
+    writes.push({ path: e.path, text: e.text })
+    return { value: undefined }
+  })
+  on('fs.rename', (_, e) => {
+    renames.push({ from: e.from, to: e.to })
+    return { value: undefined }
+  })
+  await $.command.run(COMMAND)
+  expect(writes.map((write) => write.path)).toEqual(['/data/summaries/s1.json.tmp'])
+  expect(renames).toEqual([{ from: '/data/summaries/s1.json.tmp', to: '/data/summaries/s1.json' }])
+  expect(JSON.parse(writes[0]?.text ?? '')).toEqual({ ...parseSummary(REPLY), updatedAt: '1970-01-01T00:00:00.000Z' })
+})
+
+test('summaries are not written with saveSummaries off', { options: { saveSummaries: false } }, async ($, on) => {
+  let writes = 0
+  on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
+  on('process.hookEnv', () => ({ value: ENV }))
+  on('fs.write', () => {
+    writes += 1
+    return { value: undefined }
+  })
+  await $.command.run(COMMAND)
+  expect(writes).toBe(0)
+})
+
+test(
+  'session start deletes saved summaries older than keepDays, even with saving off',
+  { options: { saveSummaries: false, keepDays: 7 } },
+  async ($, on) => {
+    const day = 24 * 60 * 60 * 1000
+    const removed: string[] = []
+    on('command.register', () => ({ value: { command: 'compass' } }))
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+    on('process.hookEnv', () => ({ value: ENV }))
+    on('clock.now', () => ({ value: 10 * day }))
+    on('fs.exists', () => ({ value: true }))
+    on(
+      'fs.list',
+      () =>
+        ({
+          value: [
+            { name: 'old.json', kind: 'file', size: 1, mtimeMs: 2 * day, isLink: false },
+            { name: 'new.json', kind: 'file', size: 1, mtimeMs: 4 * day, isLink: false },
+          ],
+        }) as const,
+    )
+    on('fs.remove', (_, e) => {
+      removed.push(e.path)
+      return { value: undefined }
+    })
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    expect(removed).toEqual(['/data/summaries/old.json'])
+  },
+)

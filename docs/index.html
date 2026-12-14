@@ -29,6 +29,7 @@
     <a href="#views">The band</a>
     <a href="#commands">Commands</a>
     <a href="#colors">Color palettes</a>
+    <a href="#save">Save summaries</a>
     <a href="#limits">Limitations</a>
   </nav>
 
@@ -62,7 +63,7 @@
       <p>Or in a shell:</p>
 <pre data-lang="sh" data-label="Shell">claude plugin marketplace add tonywu71/session-compass
 claude plugin install session-compass@tonywu71-mods</pre>
-      <p class="muted">Needs <a href="https://code.claude.com/docs/en/changelog">Claude Code</a> 2.1.287 or later. The band appears after the first answered turn.</p>
+      <p class="muted">Needs <a href="https://code.claude.com/docs/en/changelog">Claude Code</a> 2.1.287 or later. It works in the terminal and in Code mode of the Claude app. The band appears after the first answered turn.</p>
     </section>
 
     <section id="views">
@@ -89,7 +90,7 @@ claude plugin install session-compass@tonywu71-mods</pre>
       <h2>Commands</h2>
       <dl class="keys">
         <dt><code>/compass</code></dt><dd>Writes a new summary, which replaces the old one when it lands. Use it when the summary looks wrong.</dd>
-        <dt><code>/config</code></dt><dd>Sets the color palette and single colors. See <a href="#colors">Color palettes</a>.</dd>
+        <dt><code>/config</code></dt><dd>Sets the color palette and single colors (see <a href="#colors">Color palettes</a>), and whether to save summaries for your own scripts and agents (see <a href="#save">Save summaries</a>).</dd>
       </dl>
     </section>
 
@@ -99,11 +100,18 @@ claude plugin install session-compass@tonywu71-mods</pre>
       <p><a href="gallery.html">See every palette in the Gallery →</a></p>
     </section>
 
+    <section id="save">
+      <h2>Save summaries</h2>
+      <p><strong>Save summaries to disk</strong> lets your own scripts and agents read the band's summary. It is on by default. Turn it off in <code>/config</code>. It needs Claude Code 2.1.333 or later. On older versions the band still works, but nothing is saved.</p>
+      <p>Each new summary goes to <code>~/.claude/plugins/data/session-compass-tonywu71-mods/summaries/&lt;session id&gt;.json</code>. It holds the fields in <a href="how-it-works.html#summary">Summary format</a> and an <code>updatedAt</code> time.</p>
+      <p>Each session start deletes the files not updated in the last 30 days. <strong>Keep saved summaries (days)</strong> sets the number of days. Set it to 0 to keep them all.</p>
+    </section>
+
     <section id="limits">
       <h2>Limitations</h2>
       <ul>
         <li>One extra model call per answered turn. See <a href="how-it-works.html#cost">Cost</a> to monitor it.</li>
-        <li>Draws in the terminal and the Desktop app. VS Code, <code>claude -p</code> and cloud sessions show nothing.</li>
+        <li>Draws in the terminal and in Code mode of the Claude app. VS Code, <code>claude -p</code> and cloud sessions show nothing.</li>
       </ul>
     </section>
 
