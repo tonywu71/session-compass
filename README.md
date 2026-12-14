@@ -96,4 +96,4 @@ The docs site is plain HTML in `docs/`.
 
 ## License
 
-[MIT](LICENSE)
+Released under the MIT License.
