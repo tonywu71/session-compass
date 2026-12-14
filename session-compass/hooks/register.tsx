@@ -74,7 +74,10 @@ async function _sessionId($: EngineInterface): Promise<string> {
 async function _saveSummary($: EngineInterface, sessionId: string, value: Summary): Promise<void> {
   const dir = await _summariesDir($)
   const updatedAt = new Date(await $.clock.now()).toISOString()
-  await $.fs.write(`${dir}/${sessionId}.json`, JSON.stringify({ ...value, updatedAt }))
+  const path = `${dir}/${sessionId}.json`
+  // A write can be read half done; a rename lands in one step, so readers never see a partial file.
+  await $.fs.write(`${path}.tmp`, JSON.stringify({ ...value, updatedAt }))
+  await $.fs.rename(`${path}.tmp`, path)
 }
 
 // Deletes saved summaries last written more than keepDays ago; 0 or less keeps them all.

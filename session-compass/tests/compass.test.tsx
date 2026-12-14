@@ -329,12 +329,18 @@ test(
     on('model.fork', () => ({ value: { isAnswered: true, text: REPLY, usage: USAGE } }) as const)
     on('process.hookEnv', () => ({ value: ENV }))
     on('clock.now', () => ({ value: 0 }))
+    const renames: { from: string; to: string }[] = []
     on('fs.write', (_, e) => {
       writes.push({ path: e.path, text: e.text })
       return { value: undefined }
     })
+    on('fs.rename', (_, e) => {
+      renames.push({ from: e.from, to: e.to })
+      return { value: undefined }
+    })
     await $.command.run(COMMAND)
-    expect(writes.map((write) => write.path)).toEqual(['/data/summaries/s1.json'])
+    expect(writes.map((write) => write.path)).toEqual(['/data/summaries/s1.json.tmp'])
+    expect(renames).toEqual([{ from: '/data/summaries/s1.json.tmp', to: '/data/summaries/s1.json' }])
     expect(JSON.parse(writes[0]?.text ?? '')).toEqual({ ...parseSummary(REPLY), updatedAt: '1970-01-01T00:00:00.000Z' })
   },
 )
@@ -348,6 +354,7 @@ test('summaries are written by default', async ($, on) => {
     writes += 1
     return { value: undefined }
   })
+  on('fs.rename', () => ({ value: undefined }))
   await $.command.run(COMMAND)
   expect(writes).toBe(1)
 })
