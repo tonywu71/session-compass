@@ -28,7 +28,7 @@ jobs:
           node-version: 22
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
       # The tests run inside Claude Code, which needs 2.1.287 or later to load mods
-      - run: npm install --global @anthropic-ai/claude-code@2.1.316
+      - run: npm install --global @anthropic-ai/claude-code@2.1.333
       - run: just check
 
   version:
